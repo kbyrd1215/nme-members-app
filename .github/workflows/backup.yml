@@ -35,6 +35,11 @@ jobs:
           ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           set -euo pipefail
+          case "$AGE_PUBLIC_KEY" in
+            age1pq1*) echo "AGE_PUBLIC_KEY is a post-quantum key, which this runner cannot use. Generate a standard key (see docs/RUNBOOK.md)."; exit 1 ;;
+            age1*) ;;
+            *) echo "AGE_PUBLIC_KEY must be a public key starting with age1 (not the private key)."; exit 1 ;;
+          esac
           stamp=$(date -u +%Y-%m-%d)
           file="nme-${stamp}.dump.age"
 

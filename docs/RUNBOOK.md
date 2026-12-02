@@ -7,6 +7,7 @@
    age-keygen -o nme-backup-key.txt
    ```
    It prints a public key beginning `age1...`. Put the **public** key in the GitHub secret `AGE_PUBLIC_KEY`.
+   **Use a standard key, not a post-quantum one.** A standard public key starts with `age1` followed by letters and digits and is about 62 characters long. A post-quantum key starts with `age1pq1` and is much longer. Newer versions of `age-keygen` can make post-quantum keys (check `age-keygen -h`; do not use a `-pq` option). GitHub's runner has an older `age` that cannot use them, and the backup fails with `age-plugin-pq: executable file not found`. If your key starts with `age1pq1`, generate a new one without that option and replace the secret.
    Store `nme-backup-key.txt` (the private key) in your password manager and a second safe place.
    **Without it the backups cannot be opened. Never commit it and never put it in GitHub.**
 2. **Create a separate R2 bucket** for backups (not the file bucket) and an R2 API token limited to that bucket with object read and write.
