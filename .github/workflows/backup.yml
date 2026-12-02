@@ -1,0 +1,55 @@
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '17 7 * * *' # 07:17 UTC, about 1:17 a.m. Central
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PG_MAJOR: ${{ vars.PG_MAJOR || '17' }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - name: Install pg_dump (matching the Neon major version) and age
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
+
+      - name: Dump, encrypt and upload
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+          BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          file="nme-${stamp}.dump.age"
+
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" \
+            --format=custom --no-owner --no-privileges \
+            --file nme.dump "$DATABASE_URL_UNPOOLED"
+          age -r "$AGE_PUBLIC_KEY" -o "$file" nme.dump
+          rm nme.dump
+
+          size=$(stat -c %s "$file")
+          echo "Encrypted dump is $size bytes"
+          test "$size" -gt 1000
+
+          aws s3 cp "$file" "s3://${BUCKET}/daily/${file}" --endpoint-url "$ENDPOINT"
+          if [ "$(date -u +%d)" = "01" ]; then
+            aws s3 cp "$file" "s3://${BUCKET}/monthly/${file}" --endpoint-url "$ENDPOINT"
+          fi
+          aws s3 ls "s3://${BUCKET}/daily/${file}" --endpoint-url "$ENDPOINT"

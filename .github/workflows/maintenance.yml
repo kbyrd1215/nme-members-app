@@ -1,0 +1,24 @@
+name: Weekly maintenance
+
+on:
+  schedule:
+    - cron: '41 8 * * 0' # Sundays, 08:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  purge-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run maintenance:purge-logs
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}

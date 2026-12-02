@@ -1,0 +1,8 @@
+# Append these lines to the .gitignore that "sv create" generated
+.env
+.env.*
+!.env.example
+*.dump
+*.dump.age
+nme-backup-key.txt
+.netlify

@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run test:unit -- --run
+      - run: npm run build
+        env:
+          APP_ENV: development
+          APP_ORIGIN: http://localhost:5173
+          DATABASE_URL: postgresql://ci:ci@localhost/ci
+      # End-to-end tests (Playwright) are added in Phase 1 for the login and 2FA flows.
