@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
-import { getDb } from '$lib/server/db/client';
+import { getDb } from '#lib/server/db/client.js';
 
 const headers = { 'Cache-Control': 'no-store' };
 

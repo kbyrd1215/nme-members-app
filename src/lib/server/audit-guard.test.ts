@@ -3,7 +3,9 @@ import { assertSafeDetail } from './audit-guard';
 
 describe('assertSafeDetail', () => {
 	it('allows ordinary detail', () => {
-		expect(() => assertSafeDetail({ email: 'a@b.org', from: 'General Member', to: 'Board Member' })).not.toThrow();
+		expect(() =>
+			assertSafeDetail({ email: 'a@b.org', from: 'General Member', to: 'Board Member' })
+		).not.toThrow();
 	});
 
 	it('rejects secret-looking keys, including camelCase and nested ones', () => {
@@ -14,6 +16,8 @@ describe('assertSafeDetail', () => {
 	});
 
 	it('does not reject words that merely contain a secret word', () => {
-		expect(() => assertSafeDetail({ bypass: true, compass: 'north', tokenizer: 'n/a' })).not.toThrow();
+		expect(() =>
+			assertSafeDetail({ bypass: true, compass: 'north', tokenizer: 'n/a' })
+		).not.toThrow();
 	});
 });

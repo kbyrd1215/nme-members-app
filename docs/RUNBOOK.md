@@ -45,8 +45,8 @@ GitHub can delay or skip scheduled runs. On the first of each month, open the ba
 6. Write the date and result in the table below.
 
 | Date | Backup file | Result | Notes |
-|---|---|---|---|
-| | | | |
+| ---- | ----------- | ------ | ----- |
+|      |             |        |       |
 
 ## Deploy order for a change that includes a migration
 

@@ -31,9 +31,9 @@ I will write the exact steps for these when Phase 1 begins.
 ## Results
 
 | Spike | Date | Result | Decision or follow-up |
-|---|---|---|---|
-| SP-4 | | | |
-| SP-5 | | | |
-| SP-1 | | | |
-| SP-2 | | | |
-| SP-3 | | | |
+| ----- | ---- | ------ | --------------------- |
+| SP-4  |      |        |                       |
+| SP-5  |      |        |                       |
+| SP-1  |      |        |                       |
+| SP-2  |      |        |                       |
+| SP-3  |      |        |                       |

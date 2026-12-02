@@ -28,7 +28,9 @@ export type AppConfig = z.infer<typeof configSchema>;
 
 export function parseConfig(env: Record<string, string | undefined>): AppConfig {
 	// Hosting dashboards sometimes pass empty strings for unset variables.
-	const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ''));
+	const cleaned = Object.fromEntries(
+		Object.entries(env).filter(([, v]) => v !== undefined && v !== '')
+	);
 	const result = configSchema.safeParse(cleaned);
 	if (!result.success) {
 		const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');

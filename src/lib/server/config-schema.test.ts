@@ -24,12 +24,17 @@ describe('parseConfig', () => {
 	it('requires https in production', () => {
 		expect(() => parseConfig({ ...valid, APP_ENV: 'production' })).toThrow(/https/);
 		expect(
-			parseConfig({ ...valid, APP_ENV: 'production', APP_ORIGIN: 'https://members.northmississippiendurance.org' })
-				.APP_ENV
+			parseConfig({
+				...valid,
+				APP_ENV: 'production',
+				APP_ORIGIN: 'https://members.northmississippiendurance.org'
+			}).APP_ENV
 		).toBe('production');
 	});
 
 	it('rejects a too-short auth secret', () => {
-		expect(() => parseConfig({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow(/BETTER_AUTH_SECRET/);
+		expect(() => parseConfig({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow(
+			/BETTER_AUTH_SECRET/
+		);
 	});
 });

@@ -16,7 +16,10 @@ export type AuditEntry = {
  * Writes one audit row. Pass a transaction as "executor" so the audit row commits or rolls back
  * together with the change it describes.
  */
-export async function writeAudit(entry: AuditEntry, executor: Pick<Db, 'insert'> = getDb()): Promise<void> {
+export async function writeAudit(
+	entry: AuditEntry,
+	executor: Pick<Db, 'insert'> = getDb()
+): Promise<void> {
 	const detail = entry.detail ?? {};
 	assertSafeDetail(detail);
 	await executor.insert(auditLog).values({

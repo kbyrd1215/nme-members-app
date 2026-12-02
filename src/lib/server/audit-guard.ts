@@ -1,6 +1,7 @@
 // Rejects audit detail that looks like it contains a secret (REQ-SEC-010, test T16).
 // Keys are converted from camelCase to snake_case before matching.
-const SECRET_KEY = /(^|_)(password|passwd|pwd|token|secret|otp|totp|backup_codes?|authorization|cookie)s?($|_)/;
+const SECRET_KEY =
+	/(^|_)(password|passwd|pwd|token|secret|otp|totp|backup_codes?|authorization|cookie)s?($|_)/;
 
 function toSnake(key: string): string {
 	return key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();

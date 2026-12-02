@@ -1,8 +1,8 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
-import { getSession } from '$lib/server/auth/session';
-import { getConfig } from '$lib/server/config';
-import { logError } from '$lib/server/errorlog';
-import { securityHeaders } from '$lib/server/headers';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { getSession } from '#lib/server/auth/session.js';
+import { getConfig } from '#lib/server/config.js';
+import { logError } from '#lib/server/errorlog.js';
+import { securityHeaders } from '#lib/server/headers.js';
 
 // Everything not listed here requires a signed-in member (REQ-AUTH-001, default deny).
 const PUBLIC_ROOTS = [
@@ -48,10 +48,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handleError: HandleServerError = async ({ error, event, status }) => {
+export const handleError: HandleServerError = async (caught) => {
+	const { event } = caught;
 	const requestId = event.locals?.requestId ?? crypto.randomUUID();
-	if (status !== 404) {
-		await logError({ requestId, route: event.url.pathname, error });
+	// SvelteKit's own 404s (unknown routes) are not worth logging.
+	const isNotFound = caught.kind === 'framework' && caught.error.status === 404;
+	if (!isNotFound) {
+		await logError({ requestId, route: event.url.pathname, error: caught.error });
 	}
 	return {
 		message: 'Something went wrong. If you report this, include the reference shown below.',
