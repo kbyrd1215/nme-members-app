@@ -2,7 +2,11 @@ import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from 'ws';
 import { getConfig } from '../config';
-import * as schema from './schema';
+// import * as schema from './schema';
+import * as appSchema from './schema.js';
+import * as authSchema from './auth-schema.js';
+
+const schema = { ...appSchema, ...authSchema };
 
 // The WebSocket-based driver is used (not the HTTP one) because Phase 1 needs transactions.
 // Node needs a WebSocket implementation supplied. Spike SP-4 confirms this works on Netlify.

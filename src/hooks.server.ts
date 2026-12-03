@@ -14,7 +14,8 @@ const PUBLIC_ROOTS = [
 	'/dev',
 	'/_app',
 	'/favicon.ico',
-	'/robots.txt'
+	'/robots.txt',
+	'/api/auth'
 ];
 
 function isPublic(path: string): boolean {

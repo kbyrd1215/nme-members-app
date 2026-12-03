@@ -7,7 +7,7 @@ if (!url) throw new Error('Set DATABASE_URL (or DATABASE_URL_UNPOOLED) before ru
 
 export default defineConfig({
 	dialect: 'postgresql',
-	schema: './src/lib/server/db/schema.ts',
+	schema: ['./src/lib/server/db/schema.ts', './src/lib/server/db/auth-schema.ts'],
 	out: './src/lib/server/db/migrations',
 	dbCredentials: { url }
 });

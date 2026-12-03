@@ -30,10 +30,10 @@ I will write the exact steps for these when Phase 1 begins.
 
 ## Results
 
-| Spike | Date | Result | Decision or follow-up |
-| ----- | ---- | ------ | --------------------- |
-| SP-4  |      |        |                       |
-| SP-5  |      |        |                       |
-| SP-1  |      |        |                       |
-| SP-2  |      |        |                       |
-| SP-3  |      |        |                       |
+| Spike | Date    | Result | Decision or follow-up |
+| ----- | ------- | ------ | --------------------- |
+| SP-4  | 12/3/26 | ok     |                       |
+| SP-5  | 12/3/26 | ok     |                       |
+| SP-1  |         |        |                       |
+| SP-2  |         |        |                       |
+| SP-3  |         |        |                       |

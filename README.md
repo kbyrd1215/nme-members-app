@@ -97,13 +97,13 @@ Each production deploy costs 15 of 300 monthly Netlify credits. Work on branches
 
 ## Phase 0 is done when
 
-- [ ] `curl -sI https://members.northmississippiendurance.org/login` shows `200` and the headers `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `X-Request-Id`
-- [ ] `curl -sI https://members.northmississippiendurance.org/` shows a `303` redirect to `/login`
+- [x] `curl -sI https://members.northmississippiendurance.org/login` shows `200` and the headers `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `X-Request-Id`
+- [x] `curl -sI https://members.northmississippiendurance.org/` shows a `303` redirect to `/login`
 - [ ] A pull request passes CI, and a deliberate type error makes it fail
 - [ ] The migration has run on the dev branch, and on a restored copy of a backup
 - [ ] A backup has been restored into a scratch Neon branch and the row counts match (`docs/RUNBOOK.md`)
 - [ ] `/dev/throw` on your computer writes a row to `error_log` whose request ID matches the page
-- [ ] Spikes SP-4 and SP-5 are recorded in `docs/SPIKES.md`
+- [x] Spikes SP-4 and SP-5 are recorded in `docs/SPIKES.md`
 
 ## Known unknowns
 
