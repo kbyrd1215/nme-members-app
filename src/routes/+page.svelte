@@ -1,2 +1,20 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Home | North Mississippi Endurance</title>
+</svelte:head>
+
+<main class="page">
+	<h1>Welcome, {data.firstName}</h1>
+	<p>You are signed in. The member dashboard, calendar and directory arrive in later releases.</p>
+	<ul>
+		<li>
+			<a href={resolve('/account/security')}>Account security: password and two-factor sign-in</a>
+		</li>
+		{#if data.canAdmin}<li><a href={resolve('/admin/members')}>Administration: members</a></li>{/if}
+	</ul>
+</main>

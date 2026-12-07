@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 </script>
 
 <svelte:head>
@@ -12,7 +13,7 @@
 	{#if page.error?.requestId}
 		<p>Reference: <code>{page.error.requestId}</code></p>
 	{/if}
-	<p><a href="/">Back to the start</a></p>
+	<p><a href={resolve('/')}>Back to the start</a></p>
 </main>
 
 <style>

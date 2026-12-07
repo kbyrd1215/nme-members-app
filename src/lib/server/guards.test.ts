@@ -1,0 +1,60 @@
+// Structural security tests: they read the source files, so a future change that weakens the
+// deny-by-default design fails in CI even before anyone runs the app.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const routes = join(process.cwd(), 'src/routes');
+
+function walk(dir: string): string[] {
+	return readdirSync(dir).flatMap((f) => {
+		const p = join(dir, f);
+		return statSync(p).isDirectory() ? walk(p) : [p];
+	});
+}
+
+describe('route guards', () => {
+	it('does not mount Better Auth HTTP routes (only our own form actions reach it)', () => {
+		expect(existsSync(join(routes, 'api/auth'))).toBe(false);
+	});
+
+	it('wraps every admin action in guard(), so no action can skip its permission check (T3)', () => {
+		const files = walk(join(routes, 'admin')).filter((f) => f.endsWith('+page.server.ts'));
+		let actionCount = 0;
+		for (const f of files) {
+			const src = readFileSync(f, 'utf8');
+			const m = src.match(/export const actions = \{([\s\S]*?)\} satisfies Actions;/);
+			if (!m) continue;
+			const entries = m[1].match(/^\t\w+:/gm) ?? [];
+			const guarded = m[1].match(/^\t\w+: guard\(/gm) ?? [];
+			actionCount += entries.length;
+			expect(guarded.length, f).toBe(entries.length);
+		}
+		expect(actionCount).toBeGreaterThan(5);
+	});
+
+	it('requires a permission in every admin page load', () => {
+		for (const f of walk(join(routes, 'admin')).filter(
+			(p) => p.endsWith('+page.server.ts') || p.endsWith('+layout.server.ts')
+		)) {
+			expect(readFileSync(f, 'utf8'), f).toContain('requirePermission(');
+		}
+	});
+
+	it('keeps public routes limited to the agreed list', () => {
+		const hooks = readFileSync(join(process.cwd(), 'src/hooks.server.ts'), 'utf8');
+		const block = hooks.match(/const PUBLIC_ROOTS = \[([\s\S]*?)\];/)![1];
+		const roots = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+		expect(roots).toEqual([
+			'/_app',
+			'/api/health',
+			'/dev',
+			'/favicon.ico',
+			'/forgot-password',
+			'/login',
+			'/reset-password',
+			'/robots.txt',
+			'/welcome'
+		]);
+	});
+});

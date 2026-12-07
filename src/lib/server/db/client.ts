@@ -5,8 +5,9 @@ import { getConfig } from '../config';
 // import * as schema from './schema';
 import * as appSchema from './schema.js';
 import * as authSchema from './auth-schema.js';
+import * as identitySchema from './identity-schema.js';
 
-const schema = { ...appSchema, ...authSchema };
+const schema = { ...appSchema, ...authSchema, ...identitySchema };
 
 // The WebSocket-based driver is used (not the HTTP one) because Phase 1 needs transactions.
 // Node needs a WebSocket implementation supplied. Spike SP-4 confirms this works on Netlify.

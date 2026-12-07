@@ -12,8 +12,16 @@ describe('parseConfig', () => {
 		expect(parseConfig(valid).APP_ENV).toBe('development');
 	});
 
+	// it('fails when DATABASE_URL is missing', () => {
+	// 	// const { DATABASE_URL: _omit, ...rest } = valid;
+	// 	// expect(() => parseConfig(rest)).toThrow(/DATABASE_URL/);
+	// 	const rest: Record<string, string> = { ...valid };
+	// 	delete rest.DATABASE_URL;
+	// });
+
 	it('fails when DATABASE_URL is missing', () => {
-		const { DATABASE_URL: _omit, ...rest } = valid;
+		const rest: Record<string, string> = { ...valid };
+		delete rest.DATABASE_URL;
 		expect(() => parseConfig(rest)).toThrow(/DATABASE_URL/);
 	});
 

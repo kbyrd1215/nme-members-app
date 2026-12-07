@@ -16,6 +16,9 @@ export default defineConfig(
 	prettier,
 	svelte.configs.prettier,
 	{
+		ignores: ['docs/**', 'scripts/**', 'e2e/**', 'drizzle.config.ts', 'src/lib/vitest-examples/**']
+	},
+	{
 		languageOptions: {
 			parserOptions: { projectService: true },
 			globals: { ...globals.browser, ...globals.node }
