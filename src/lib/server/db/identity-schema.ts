@@ -23,8 +23,13 @@ export const classification = pgTable('classification', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	key: text('key').notNull().unique(), // 'general_member'
 	name: text('name').notNull(),
+	description: text('description').notNull().default(''),
 	requires2fa: boolean('requires_2fa').notNull().default(false),
-	sortOrder: integer('sort_order').notNull().default(0)
+	sortOrder: integer('sort_order').notNull().default(0),
+	/** The two seeded classifications: the code refers to their keys, so they cannot be retired. */
+	isSystem: boolean('is_system').notNull().default(false),
+	/** Retired classifications cannot be assigned. Only possible when no member holds it. */
+	retiredAt: timestamp('retired_at', { withTimezone: true })
 });
 
 /** System Administrator, User Administrator, ... A role says what a person may do. */
@@ -33,7 +38,10 @@ export const role = pgTable('role', {
 	key: text('key').notNull().unique(), // 'system_administrator'
 	name: text('name').notNull(),
 	description: text('description').notNull().default(''),
-	requires2fa: boolean('requires_2fa').notNull().default(false)
+	requires2fa: boolean('requires_2fa').notNull().default(false),
+	/** The six seeded roles cannot be retired. */
+	isSystem: boolean('is_system').notNull().default(false),
+	retiredAt: timestamp('retired_at', { withTimezone: true })
 });
 
 export const permission = pgTable('permission', {
@@ -127,4 +135,43 @@ export const securityEvent = pgTable(
 		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [index('security_event_lookup_idx').on(t.kind, t.key, t.at)]
+);
+
+/** Major areas of the application, defined in code (authz/seed-data.ts) and seeded. Administrators tick them; they do not create them. */
+export const section = pgTable('section', {
+	key: text('key').primaryKey(), // 'financial_statements'
+	name: text('name').notNull(),
+	sortOrder: integer('sort_order').notNull()
+});
+
+/** Which sections a classification may open. A section that is not listed is closed (deny by default). */
+export const classificationSection = pgTable(
+	'classification_section',
+	{
+		classificationId: uuid('classification_id')
+			.notNull()
+			.references(() => classification.id, { onDelete: 'cascade' }),
+		sectionKey: text('section_key')
+			.notNull()
+			.references(() => section.key, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.classificationId, t.sectionKey] })]
+);
+
+/** An "exception": one section opened for one member, with a reason, regardless of classification (BR-010). */
+export const memberSectionGrant = pgTable(
+	'member_section_grant',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id, { onDelete: 'cascade' }),
+		sectionKey: text('section_key')
+			.notNull()
+			.references(() => section.key, { onDelete: 'cascade' }),
+		reason: text('reason').notNull(),
+		grantedBy: uuid('granted_by').notNull(),
+		grantedAt: timestamp('granted_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('member_section_grant_unique_idx').on(t.memberId, t.sectionKey)]
 );

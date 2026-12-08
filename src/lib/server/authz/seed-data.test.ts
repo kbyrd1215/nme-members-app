@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIFICATIONS, PERMISSIONS, ROLES, ROLE_PERMISSIONS } from './seed-data';
+import {
+	CLASSIFICATIONS,
+	DEFAULT_CLASSIFICATION_SECTIONS,
+	DEFAULT_ROLE_PERMISSIONS,
+	LOCKED_ROLE_KEY,
+	PERMISSIONS,
+	ROLES,
+	SECTIONS,
+	TWO_FACTOR_LOCKED_ROLE_KEYS
+} from './seed-data';
 
 describe('seed data', () => {
-	it('has the two classifications, with 2FA required for Board Member only', () => {
+	it('has the two classifications; Board Member requires 2FA by default (editable later)', () => {
 		expect(CLASSIFICATIONS.map((c) => [c.key, c.requires2fa])).toEqual([
 			['general_member', false],
 			['board_member', true]
 		]);
+		expect(CLASSIFICATIONS.every((c) => c.isSystem)).toBe(true);
 	});
 	it('has the six roles, with 2FA required for the two administrator roles only', () => {
 		expect(ROLES).toHaveLength(6);
@@ -15,23 +25,43 @@ describe('seed data', () => {
 				.map((r) => r.key)
 				.sort()
 		).toEqual(['system_administrator', 'user_administrator']);
+		expect(ROLES.every((r) => r.isSystem)).toBe(true);
 	});
-	it('keeps keys unique and every granted permission defined', () => {
+	it('keeps keys unique and every default permission defined', () => {
 		const keys = PERMISSIONS.map((p) => p.key);
 		expect(new Set(keys).size).toBe(keys.length);
-		for (const [roleKey, perms] of Object.entries(ROLE_PERMISSIONS)) {
+		for (const [roleKey, perms] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
 			expect(ROLES.some((r) => r.key === roleKey)).toBe(true);
 			for (const p of perms) expect(keys).toContain(p);
 		}
 	});
-	it('gives the User Administrator every member.* permission but not audit.view; System Administrator everything', () => {
+	it('gives the User Administrator the member.* permissions but not audit.view or access.configure', () => {
 		const memberKeys = PERMISSIONS.filter((p) => p.key.startsWith('member.'))
 			.map((p) => p.key)
 			.sort();
-		expect([...ROLE_PERMISSIONS.user_administrator].sort()).toEqual(memberKeys);
-		expect(ROLE_PERMISSIONS.user_administrator).not.toContain('audit.view');
-		expect([...ROLE_PERMISSIONS.system_administrator].sort()).toEqual(
-			PERMISSIONS.map((p) => p.key).sort()
-		);
+		const ua = DEFAULT_ROLE_PERMISSIONS.user_administrator;
+		expect([...ua].sort()).toEqual(memberKeys);
+		expect(ua).toContain('member.grant_exception');
+		expect(ua).not.toContain('audit.view');
+		expect(ua).not.toContain('access.configure');
+	});
+	it('defines nine sections with unique keys', () => {
+		expect(SECTIONS).toHaveLength(9);
+		expect(new Set(SECTIONS.map((s) => s.key)).size).toBe(9);
+	});
+	it('gives General Member seven sections (no board pages) and Board Member all nine', () => {
+		const gm = DEFAULT_CLASSIFICATION_SECTIONS.general_member;
+		expect(gm).toHaveLength(7);
+		expect(gm).not.toContain('board_minutes');
+		expect(gm).not.toContain('financial_statements');
+		expect(DEFAULT_CLASSIFICATION_SECTIONS.board_member).toHaveLength(9);
+	});
+	it('refers only to sections and roles that exist', () => {
+		const keys = SECTIONS.map((s) => s.key) as string[];
+		for (const list of Object.values(DEFAULT_CLASSIFICATION_SECTIONS))
+			for (const k of list) expect(keys).toContain(k);
+		expect(ROLES.map((r) => r.key) as string[]).toContain(LOCKED_ROLE_KEY);
+		for (const k of TWO_FACTOR_LOCKED_ROLE_KEYS)
+			expect(ROLES.map((r) => r.key) as string[]).toContain(k);
 	});
 });

@@ -59,7 +59,6 @@ export const actions: Actions = {
 				headers: event.request.headers
 			});
 		} catch {
-			// console.error('[2fa-setup confirm]', authErrorCode(e), (e as Error)?.message, e);
 			return fail(400, {
 				message: 'That code is not correct. Check the time on your phone and try again.'
 			});

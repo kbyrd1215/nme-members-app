@@ -9,6 +9,7 @@ import { getDb } from '#lib/server/db/client.js';
 import { formString } from '#lib/server/forms.js';
 import { DomainError } from '#lib/server/members/errors.js';
 import * as svc from '#lib/server/members/service.js';
+import * as access from '#lib/server/access/service.js';
 
 const NOTICES: Record<string, string> = {
 	created: 'Member created and invitation sent.',
@@ -23,7 +24,9 @@ const NOTICES: Record<string, string> = {
 		'Member reactivated. An email with a link to choose a password was sent (valid 1 hour).',
 	'2fa-reset': 'Two-factor setup reset. The member was signed out and will set it up again.',
 	anonymized: 'This member now appears as “Anonymous member” to other members.',
-	'anonymity-removed': 'This member is shown under their own name again.'
+	'anonymity-removed': 'This member is shown under their own name again.',
+	'exception-granted': 'Exception recorded.',
+	'exception-removed': 'Exception removed.'
 };
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -31,10 +34,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const db = getDb();
 	const m = await svc.getMember(db, params.id);
 	if (!m) error(404, 'Member not found');
-	const [roles, classifications, hasHistory] = await Promise.all([
+	const [roles, classifications, hasHistory, effective, allSections] = await Promise.all([
 		svc.listRolesWithPermissions(db),
 		svc.listClassifications(db),
-		svc.memberHasHistory(db, m)
+		svc.memberHasHistory(db, m),
+		access.explainAccess(db, m.id),
+		access.listSections(db)
 	]);
 	const p = a.permissions;
 	const key = url.searchParams.get('notice');
@@ -55,6 +60,19 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			hasHistory
 		},
 		isSelf: m.id === a.memberId,
+		effective: effective && {
+			classification: effective.classification,
+			roles: effective.roles,
+			permissionKeys: effective.permissionKeys,
+			sections: effective.sections,
+			exceptions: effective.exceptions.map((e) => ({ ...e, grantedAt: e.grantedAt.toISOString() }))
+		},
+		// Only sections the admin can open themselves, and that are not already open to this member through the classification.
+		grantable: allSections
+			.filter(
+				(s) => a.sections.has(s.key) && !effective?.sections.some((x) => x.key === s.key && x.open)
+			)
+			.map((s) => ({ key: s.key, name: s.name })),
 		classifications: classifications.map((c) => ({ key: c.key, name: c.name })),
 		roles: roles.map((r) => ({
 			key: r.key,
@@ -70,7 +88,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			resend: p.has('member.resend_invite'),
 			reset2fa: p.has('member.reset_2fa'),
 			anonymize: p.has('member.anonymize'),
-			delete: p.has('member.delete')
+			delete: p.has('member.delete'),
+			grantException: p.has('member.grant_exception')
 		}
 	};
 };
@@ -187,6 +206,47 @@ export const actions = {
 			'anonymity-removed'
 		)
 	),
+
+	grantException: guard('member.grant_exception', async (event: Ev, auth) => {
+		const f = await event.request.formData();
+		return run(
+			() =>
+				access.grantException(
+					getDb(),
+					{
+						memberId: auth.memberId,
+						ip: ipOf(event),
+						permissions: auth.permissions,
+						sections: auth.sections
+					},
+					event.params.id,
+					formString(f, 'section'),
+					formString(f, 'reason')
+				),
+			event.params.id,
+			'exception-granted'
+		);
+	}),
+
+	removeException: guard('member.grant_exception', async (event: Ev, auth) => {
+		const f = await event.request.formData();
+		return run(
+			() =>
+				access.removeException(
+					getDb(),
+					{
+						memberId: auth.memberId,
+						ip: ipOf(event),
+						permissions: auth.permissions,
+						sections: auth.sections
+					},
+					event.params.id,
+					formString(f, 'section')
+				),
+			event.params.id,
+			'exception-removed'
+		);
+	}),
 
 	delete: guard('member.delete', async (event: Ev, auth) => {
 		try {

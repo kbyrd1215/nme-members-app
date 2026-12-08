@@ -104,12 +104,16 @@ export async function getMember(db: Db, id: string) {
 }
 
 export async function listClassifications(db: Db) {
-	return db.select().from(classification).orderBy(asc(classification.sortOrder));
+	return db
+		.select()
+		.from(classification)
+		.where(isNull(classification.retiredAt))
+		.orderBy(asc(classification.sortOrder));
 }
 
 /** Roles with the permissions each carries, so the screen can show which ones the signed-in admin may grant. */
 export async function listRolesWithPermissions(db: Db) {
-	const roles = await db.select().from(role).orderBy(asc(role.name));
+	const roles = await db.select().from(role).where(isNull(role.retiredAt)).orderBy(asc(role.name));
 	const perms = await db.select().from(rolePermission);
 	return roles.map((r) => ({
 		...r,
@@ -264,7 +268,7 @@ export async function createMember(
 	const [cls] = await db
 		.select()
 		.from(classification)
-		.where(eq(classification.key, input.classificationKey))
+		.where(and(eq(classification.key, input.classificationKey), isNull(classification.retiredAt)))
 		.limit(1);
 	if (!cls) throw new DomainError('Choose a classification.');
 
@@ -404,7 +408,7 @@ export async function setClassification(
 	const [cls] = await db
 		.select()
 		.from(classification)
-		.where(eq(classification.key, classificationKey))
+		.where(and(eq(classification.key, classificationKey), isNull(classification.retiredAt)))
 		.limit(1);
 	if (!cls) throw new DomainError('Choose a classification.');
 	const m = await getMember(db, memberId);

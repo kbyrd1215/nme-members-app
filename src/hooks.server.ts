@@ -1,5 +1,6 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { getSession } from '#lib/server/auth/session.js';
+import { sectionForPath } from '#lib/server/authz/sections.js';
 import { getConfig } from '#lib/server/config.js';
 import { logError } from '#lib/server/errorlog.js';
 import { securityHeaders } from '#lib/server/headers.js';
@@ -16,6 +17,7 @@ const PUBLIC_ROOTS = [
 	'/_app',
 	'/favicon.ico',
 	'/robots.txt'
+	// '/board/minutes'
 ];
 
 // A member who must set up two-factor can reach only these (REQ-AUTH-004).
@@ -26,6 +28,29 @@ const NO_SESSION_ROOTS = ['/_app', '/favicon.ico', '/robots.txt', '/api/health']
 
 const under = (path: string, roots: string[]) =>
 	roots.some((r) => path === r || path.startsWith(r + '/'));
+
+/** True when the path belongs to a section this member cannot open. Paths outside every section are not affected. */
+function deniedSection(sections: ReadonlySet<string>, path: string): boolean {
+	const key = sectionForPath(path);
+	return key !== null && !sections.has(key);
+}
+
+function forbidden(path: string): Response {
+	if (path.startsWith('/api/')) {
+		return new Response(JSON.stringify({ error: 'Forbidden' }), {
+			status: 403,
+			headers: { 'content-type': 'application/json' }
+		});
+	}
+	const html =
+		'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>No access</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+		'<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>You do not have access to this section</h1>' +
+		'<p>If you think you should, ask a club administrator.</p><p><a href="/">Back to Home</a></p></body></html>';
+	return new Response(html, {
+		status: 403,
+		headers: { 'content-type': 'text/html; charset=utf-8' }
+	});
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const requestId = crypto.randomUUID();
@@ -51,6 +76,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 					headers: { 'content-type': 'application/json' }
 				})
 			: new Response(null, { status: 303, headers: { location: '/account/security/2fa-setup' } });
+	} else if (auth && !deniedSection(auth.sections, path)) {
+		response = await resolve(event);
+	} else if (auth) {
+		// Layer one of two: refuse before any page code runs. Each load and action also checks (layer two).
+		response = forbidden(path);
 	} else {
 		response = await resolve(event);
 	}

@@ -1,8 +1,23 @@
 // Source of truth for the seed rows. Plain data, no imports, so it is easy to test.
 
 export const CLASSIFICATIONS = [
-	{ key: 'general_member', name: 'General Member', requires2fa: false, sortOrder: 1 },
-	{ key: 'board_member', name: 'Board Member', requires2fa: true, sortOrder: 2 }
+	{
+		key: 'general_member',
+		name: 'General Member',
+		description: 'A member of the club.',
+		requires2fa: false,
+		sortOrder: 1,
+		isSystem: true
+	},
+	{
+		key: 'board_member',
+		name: 'Board Member',
+		description:
+			'A current member of the board. Opens the board pages; grants no editing rights by itself.',
+		requires2fa: true,
+		sortOrder: 2,
+		isSystem: true
+	}
 ] as const;
 
 export const ROLES = [
@@ -10,42 +25,48 @@ export const ROLES = [
 		key: 'system_administrator',
 		name: 'System Administrator',
 		requires2fa: true,
+		isSystem: true,
 		description: 'Full control of the application.'
 	},
 	{
 		key: 'user_administrator',
 		name: 'User Administrator',
 		requires2fa: true,
+		isSystem: true,
 		description: 'Creates and manages member accounts.'
 	},
 	{
 		key: 'event_manager',
 		name: 'Event Manager',
 		requires2fa: false,
+		isSystem: true,
 		description: 'Manages events (permissions arrive in Phase 5).'
 	},
 	{
 		key: 'content_editor',
 		name: 'Content Editor',
 		requires2fa: false,
+		isSystem: true,
 		description: 'Manages news and pages (Phase 9).'
 	},
 	{
 		key: 'treasurer',
 		name: 'Treasurer',
 		requires2fa: false,
+		isSystem: true,
 		description: 'Manages financial records (later phase).'
 	},
 	{
 		key: 'forum_moderator',
 		name: 'Forum Moderator',
 		requires2fa: false,
+		isSystem: true,
 		description: 'Moderates the forum (Phase 8).'
 	}
 ] as const;
 
 export const PERMISSIONS = [
-	{ key: 'member.view_admin', description: 'Open the member administration screens' },
+	{ key: 'member.view_admin', description: 'Open the administration area and the member screens' },
 	{ key: 'member.create', description: 'Create a member account and send the invitation' },
 	{ key: 'member.edit', description: 'Edit a member name' },
 	{ key: 'member.deactivate', description: 'Deactivate a member account' },
@@ -59,13 +80,56 @@ export const PERMISSIONS = [
 	{ key: 'member.resend_invite', description: 'Send a new invitation link' },
 	{ key: 'member.reset_2fa', description: 'Reset a member two-factor setup' },
 	{ key: 'member.anonymize', description: 'Show a member as anonymous, or reverse that' },
+	{
+		key: 'member.grant_exception',
+		description: 'Give one member access to one section, with a reason'
+	},
+	{
+		key: 'access.configure',
+		description: 'Manage classifications, roles and which sections each classification may open'
+	},
 	{ key: 'audit.view', description: 'View the audit log' }
 ] as const;
 
-const MEMBER_PERMISSIONS = PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key);
-
-/** User Administrator gets all member.* permissions; System Administrator gets everything. */
-export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
-	system_administrator: PERMISSIONS.map((p) => p.key),
-	user_administrator: MEMBER_PERMISSIONS
+/** Names for the groups shown on the role screen (the part of the key before the dot). */
+export const PERMISSION_GROUPS: Record<string, string> = {
+	member: 'Members',
+	access: 'Access',
+	audit: 'Audit'
 };
+
+/** Application sections, from the approved navigation (UI Specification 2.2). Order is the display order. */
+export const SECTIONS = [
+	{ key: 'calendar', name: 'Calendar & Events', sortOrder: 1 },
+	{ key: 'directory', name: 'Member Directory', sortOrder: 2 },
+	{ key: 'races', name: 'Races & Event History', sortOrder: 3 },
+	{ key: 'sponsors', name: 'Club Sponsors', sortOrder: 4 },
+	{ key: 'forum', name: 'Discussion Forum', sortOrder: 5 },
+	{ key: 'news_blog', name: 'News & Blog', sortOrder: 6 },
+	{ key: 'club_documents', name: 'Club Documents', sortOrder: 7 },
+	{ key: 'board_minutes', name: 'Board Meeting Minutes', sortOrder: 8 },
+	{ key: 'financial_statements', name: 'Financial Statements', sortOrder: 9 }
+] as const;
+
+const BOARD_ONLY = ['board_minutes', 'financial_statements'];
+
+/** Defaults applied once, when a section is first created: General Member gets everything except the board pages (BR-019, BR-020). */
+export const DEFAULT_CLASSIFICATION_SECTIONS: Record<string, readonly string[]> = {
+	general_member: SECTIONS.map((s) => s.key).filter((k) => !BOARD_ONLY.includes(k)),
+	board_member: SECTIONS.map((s) => s.key)
+};
+
+/**
+ * Defaults applied once, when a permission is first created. The System Administrator role always holds every
+ * permission (it is locked); the others get these defaults and administrators may change them afterwards.
+ */
+export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
+	user_administrator: PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key)
+};
+
+export const LOCKED_ROLE_KEY = 'system_administrator';
+/** Roles whose requires-2FA flag is locked on (decision D-02). */
+export const TWO_FACTOR_LOCKED_ROLE_KEYS: readonly string[] = [
+	'system_administrator',
+	'user_administrator'
+];

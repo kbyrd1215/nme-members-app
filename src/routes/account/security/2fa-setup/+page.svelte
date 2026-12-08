@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { applyAction, enhance } from '$app/forms';
-	import type { ActionResult } from '$app/forms';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 
@@ -11,13 +10,14 @@
 	const shown = $derived(setup ?? (form && 'setup' in form ? (form.setup as Setup) : null));
 
 	function track() {
-		// return async ({ result }: { result: import('@sveltejs/kit').ActionResult }) => {
-		return async ({ result }: { result: ActionResult }) => {
+		return async ({ result }: { result: Parameters<typeof applyAction>[0] }) => {
 			if (result.type === 'success' && result.data && 'setup' in result.data) {
 				setup = result.data.setup as Setup;
 				message = '';
 			} else if (result.type === 'failure') {
-				message = String(result.data?.message ?? 'Something went wrong.');
+				// message = String(result.data?.message ?? 'Something went wrong.');
+				const m: unknown = result.data?.message;
+				message = typeof m === 'string' ? m : 'Something went wrong.';
 			} else {
 				await applyAction(result);
 			}

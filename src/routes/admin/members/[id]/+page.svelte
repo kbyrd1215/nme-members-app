@@ -142,6 +142,94 @@
 		</p>
 	</section>
 
+	{#if data.effective}
+		<section class="card" aria-labelledby="h-eff">
+			<h2 id="h-eff" style="margin-top:0">Effective access</h2>
+			<p class="hint">
+				What this member can open right now, worked out by the same rules the server applies.
+			</p>
+			<p>
+				<strong>Classification:</strong>
+				{data.effective.classification.name}.
+				<strong>Roles:</strong>
+				{data.effective.roles.length ? data.effective.roles.map((r) => r.name).join(', ') : 'none'}.
+			</p>
+			<table class="simple">
+				<thead>
+					<tr>
+						<th scope="col">Section</th><th scope="col">Access</th><th scope="col">Because</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.effective.sections as s (s.key)}
+						<tr>
+							<td>{s.name}</td>
+							<td>{s.open ? 'Can open' : 'Closed'}</td>
+							<td>
+								{s.via === 'classification'
+									? 'Their classification'
+									: s.via === 'exception'
+										? 'A personal exception'
+										: '—'}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<p>
+				<strong>Permissions:</strong>
+				{data.effective.permissionKeys.length ? data.effective.permissionKeys.join(', ') : 'none'}
+			</p>
+		</section>
+
+		{#if data.can.grantException}
+			<section class="card" aria-labelledby="h-exc">
+				<h2 id="h-exc" style="margin-top:0">Exceptions</h2>
+				<p class="hint">
+					Open one section for this member regardless of their classification. A reason is required
+					and recorded in the audit log. You can grant only sections you can open yourself.
+				</p>
+				{#if data.effective.exceptions.length}
+					<ul>
+						{#each data.effective.exceptions as e (e.sectionKey)}
+							<li>
+								<strong>{e.sectionName}</strong> — {e.reason}
+								<span class="hint">(by {e.grantedByName}, {e.grantedAt.slice(0, 10)})</span>
+								<form method="post" action="?/removeException" style="display:inline">
+									<input type="hidden" name="section" value={e.sectionKey} />
+									<button class="btn secondary" type="submit">Remove</button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p>No exceptions.</p>
+				{/if}
+				{#if data.grantable.length}
+					<form method="post" action="?/grantException">
+						<div class="field">
+							<label for="exc-section">Section</label>
+							<select id="exc-section" name="section" required>
+								{#each data.grantable as g (g.key)}<option value={g.key}>{g.name}</option>{/each}
+							</select>
+						</div>
+						<div class="field">
+							<label for="exc-reason">Reason</label><input
+								id="exc-reason"
+								name="reason"
+								type="text"
+								required
+								minlength="5"
+								maxlength="300"
+							/>
+						</div>
+						<button class="btn" type="submit">Grant access</button>
+					</form>
+				{/if}
+			</section>
+		{/if}
+	{/if}
+
 	{#if data.can.anonymize}
 		<section class="card" aria-labelledby="h-anon">
 			<h2 id="h-anon" style="margin-top:0">Display as anonymous</h2>

@@ -9,6 +9,14 @@ export function requirePermission(locals: App.Locals, key: string): AuthContext 
 	return auth;
 }
 
+/** Throws 403 unless the signed-in member can open the section (classification or exception). */
+export function requireSection(locals: App.Locals, key: string): AuthContext {
+	const auth = locals.auth;
+	if (!auth) error(401, 'Not signed in');
+	if (!auth.sections.has(key)) error(403, 'You do not have access to that section.');
+	return auth;
+}
+
 export function requireSignedIn(locals: App.Locals): AuthContext {
 	if (!locals.auth) error(401, 'Not signed in');
 	return locals.auth;

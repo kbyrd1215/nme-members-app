@@ -44,7 +44,6 @@ export const load: PageServerLoad = ({ locals, url }) => {
 export const actions: Actions = {
 	default: async (event) => {
 		const parsed = schema.safeParse(Object.fromEntries(await event.request.formData()));
-		// if (!parsed.success) return fail(400, { message: SAME_MESSAGE });
 		if (!parsed.success) return fail(400, { message: SAME_MESSAGE, email: '' });
 		const email = normaliseEmail(parsed.data.email);
 		const ip = ipOf(event);
@@ -64,7 +63,7 @@ export const actions: Actions = {
 			const code = authErrorCode(e);
 			if (code === 'BANNED_USER') {
 				return fail(403, {
-					message: 'This account is deactivated. Please contact site admininstrator.',
+					message: 'This account is deactivated. Please contact a board member.',
 					email
 				});
 			}

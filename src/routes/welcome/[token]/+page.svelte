@@ -45,8 +45,8 @@
 	{:else}
 		<h1>This link is not valid</h1>
 		<p>
-			It may have been used already, replaced by a newer one, or expired. Ask a site administrator
-			to send you a new invitation.
+			It may have been used already, replaced by a newer one, or expired. Ask a board member to send
+			you a new invitation.
 		</p>
 		<p><a href={resolve('/login')}>Go to sign in</a></p>
 	{/if}

@@ -1,5 +1,5 @@
 // Builds the Better Auth instance. No SvelteKit imports here, so the bootstrap script can use it too.
-import { betterAuth, type BetterAuthPlugin } from 'better-auth';
+import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { admin, twoFactor } from 'better-auth/plugins';
 import type { NeonDatabase } from 'drizzle-orm/neon-serverless';
@@ -13,7 +13,8 @@ export type AuthOptions = {
 	/** Called with the raw reset token. We build our own link, because we do not mount Better Auth's HTTP routes. */
 	sendResetPassword: (data: { email: string; token: string }) => Promise<void>;
 	/** Extra plugins that must come last (the SvelteKit cookie plugin). */
-	extraPlugins?: BetterAuthPlugin[];
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	extraPlugins?: any[];
 };
 
 export function buildAuth(o: AuthOptions) {
@@ -41,6 +42,7 @@ export function buildAuth(o: AuthOptions) {
 		plugins: [
 			admin({ defaultRole: 'user' }),
 			twoFactor({ issuer: 'NME Members' }),
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- extra plugins are loosely typed on purpose
 			...(o.extraPlugins ?? [])
 		]
 	});

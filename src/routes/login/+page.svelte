@@ -42,7 +42,6 @@
 	</form>
 	<p><a href={resolve('/forgot-password')}>Forgot your password?</a></p>
 	<p class="hint">
-		Accounts are created by the club's administrators. If you do not have one, ask the site
-		administrator or contact one of the NME board members.
+		Accounts are created by the club's administrators. If you do not have one, ask a board member.
 	</p>
 </main>
