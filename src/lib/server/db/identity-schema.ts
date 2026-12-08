@@ -1,8 +1,10 @@
 import {
 	bigserial,
 	boolean,
+	date,
 	index,
 	integer,
+	jsonb,
 	pgTable,
 	primaryKey,
 	text,
@@ -81,7 +83,9 @@ export const member = pgTable(
 		activatedAt: timestamp('activated_at', { withTimezone: true }),
 		deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
 		anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
-		anonymizedBy: uuid('anonymized_by')
+		anonymizedBy: uuid('anonymized_by'),
+		/** The date the person became a club member (not the date they were added to the application). Entered by an administrator. */
+		joinedOn: date('joined_on')
 	},
 	(t) => [index('member_status_idx').on(t.status)]
 );
@@ -175,3 +179,32 @@ export const memberSectionGrant = pgTable(
 	},
 	(t) => [uniqueIndex('member_section_grant_unique_idx').on(t.memberId, t.sectionKey)]
 );
+
+export type Visibility = 'members' | 'private';
+export type SocialLink = { label: string; url: string };
+
+/** What a member may edit about themselves, and who may see it. A missing row means: nothing filled in, everything private, no opt-ins. */
+export const memberProfile = pgTable('member_profile', {
+	memberId: uuid('member_id')
+		.primaryKey()
+		.references(() => member.id, { onDelete: 'cascade' }),
+	phone: text('phone'),
+	addressLine1: text('address_line1'),
+	addressLine2: text('address_line2'),
+	city: text('city'),
+	region: text('region'),
+	postalCode: text('postal_code'),
+	socialLinks: jsonb('social_links').$type<SocialLink[]>().notNull().default([]),
+	showEmail: text('show_email').$type<Visibility>().notNull().default('private'),
+	showPhone: text('show_phone').$type<Visibility>().notNull().default('private'),
+	showAddress: text('show_address').$type<Visibility>().notNull().default('private'),
+	showSocial: text('show_social').$type<Visibility>().notNull().default('private'),
+	// Consent to be contacted by the club in future (REQ-PROFILE-012). Separate from visibility. Default off.
+	optInEmail: boolean('opt_in_email').notNull().default(false),
+	optInPhone: boolean('opt_in_phone').notNull().default(false),
+	optInMail: boolean('opt_in_mail').notNull().default(false),
+	optInEmailAt: timestamp('opt_in_email_at', { withTimezone: true }),
+	optInPhoneAt: timestamp('opt_in_phone_at', { withTimezone: true }),
+	optInMailAt: timestamp('opt_in_mail_at', { withTimezone: true }),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});

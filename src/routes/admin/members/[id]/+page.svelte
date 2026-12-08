@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import '#lib/ui/profiles.css';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	const m = $derived(data.member);
@@ -141,6 +142,72 @@
 			a link to choose a password.
 		</p>
 	</section>
+
+	{#if data.can.edit}
+		<section class="card" aria-labelledby="h-join">
+			<h2 id="h-join" style="margin-top:0">Date joined the club</h2>
+			<p class="hint">
+				The date this person became a club member. Only correct it if it was entered wrongly.
+			</p>
+			<form method="post" action="?/setJoinedOn" class="row">
+				<div class="field">
+					<label for="joinedOn">Join date</label>
+					<input
+						id="joinedOn"
+						name="joinedOn"
+						type="date"
+						required
+						min="1900-01-01"
+						value={m.joinedOn ?? ''}
+					/>
+				</div>
+				<button class="btn" type="submit">Save</button>
+			</form>
+			{#if !m.joinedOn}<p class="hint">
+					No join date is recorded yet, so nothing is shown on this member’s profile.
+				</p>{/if}
+		</section>
+	{/if}
+
+	{#if data.contact}
+		<section class="card" aria-labelledby="h-contact">
+			<h2 id="h-contact" style="margin-top:0">Contact details (private)</h2>
+			<p class="hint">
+				Visible to administrators only. This does not change what other members see: they see a
+				detail only if the member chose to share it.
+			</p>
+			<dl class="facts">
+				<dt>Phone</dt>
+				<dd>{data.contact.phone ?? 'Not set'}</dd>
+				<dt>Address</dt>
+				<dd>
+					{#if data.contact.address.length}{#each data.contact.address as line, i (i)}{line}<br
+							/>{/each}{:else}Not set{/if}
+				</dd>
+				<dt>Links</dt>
+				<dd>
+					{#if data.contact.social.length}
+						{#each data.contact.social as l, i (i)}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link, validated as https on save -->
+							<a href={l.url} target="_blank" rel="noopener noreferrer nofollow">{l.label}</a><br />
+						{/each}
+					{:else}Not set{/if}
+				</dd>
+			</dl>
+			<h3>Contact permissions (set by the member only)</h3>
+			<dl class="facts">
+				{#each [['Email', data.contact.optIns.email], ['Phone', data.contact.optIns.phone], ['Mail', data.contact.optIns.mail]] as [label, o] (label)}
+					<dt>{label}</dt>
+					<dd>
+						{typeof o === 'object' && o.on ? 'Opted in' : 'Not opted in'}{typeof o === 'object' &&
+						o.at
+							? ` (changed ${o.at.slice(0, 10)})`
+							: ''}
+					</dd>
+				{/each}
+			</dl>
+		</section>
+	{/if}
 
 	{#if data.effective}
 		<section class="card" aria-labelledby="h-eff">

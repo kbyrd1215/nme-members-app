@@ -10,8 +10,9 @@
 
 <main class="page">
 	<h1>Welcome, {data.firstName}</h1>
-	<p>You are signed in. The member dashboard, calendar and directory arrive in later releases.</p>
+	<p>You are signed in. The member dashboard and calendar arrive in later releases.</p>
 	<ul>
+		<li><a href={resolve('/profile')}>My profile</a></li>
 		<li>
 			<a href={resolve('/account/security')}>Account security: password and two-factor sign-in</a>
 		</li>

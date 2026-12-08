@@ -33,7 +33,8 @@ const schema = z.object({
 	firstName: z.string().trim().min(1, 'Enter a first name.').max(80),
 	lastName: z.string().trim().min(1, 'Enter a last name.').max(80),
 	email: z.string().trim().email('Enter a valid email address.').max(254),
-	classification: z.string().min(1, 'Choose a classification.')
+	classification: z.string().min(1, 'Choose a classification.'),
+	joinedOn: z.string().min(1, 'Enter the date the member joined the club.')
 });
 
 export const actions = {
@@ -43,7 +44,8 @@ export const actions = {
 			firstName: formString(form, 'firstName'),
 			lastName: formString(form, 'lastName'),
 			email: formString(form, 'email'),
-			classification: formString(form, 'classification')
+			classification: formString(form, 'classification'),
+			joinedOn: formString(form, 'joinedOn')
 		};
 		const parsed = schema.safeParse(values);
 		if (!parsed.success) return fail(400, { message: parsed.error.issues[0].message, values });
@@ -60,6 +62,7 @@ export const actions = {
 					firstName: parsed.data.firstName,
 					lastName: parsed.data.lastName,
 					classificationKey: parsed.data.classification,
+					joinedOn: parsed.data.joinedOn,
 					roleKeys
 				}
 			);

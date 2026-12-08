@@ -42,6 +42,7 @@ describe('seed data', () => {
 		const ua = DEFAULT_ROLE_PERMISSIONS.user_administrator;
 		expect([...ua].sort()).toEqual(memberKeys);
 		expect(ua).toContain('member.grant_exception');
+		expect(ua).toContain('member.view_private_contact');
 		expect(ua).not.toContain('audit.view');
 		expect(ua).not.toContain('access.configure');
 	});

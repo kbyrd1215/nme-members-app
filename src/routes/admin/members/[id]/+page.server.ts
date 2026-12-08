@@ -10,6 +10,7 @@ import { formString } from '#lib/server/forms.js';
 import { DomainError } from '#lib/server/members/errors.js';
 import * as svc from '#lib/server/members/service.js';
 import * as access from '#lib/server/access/service.js';
+import { getAdminContact } from '#lib/server/profiles/service.js';
 
 const NOTICES: Record<string, string> = {
 	created: 'Member created and invitation sent.',
@@ -26,7 +27,8 @@ const NOTICES: Record<string, string> = {
 	anonymized: 'This member now appears as “Anonymous member” to other members.',
 	'anonymity-removed': 'This member is shown under their own name again.',
 	'exception-granted': 'Exception recorded.',
-	'exception-removed': 'Exception removed.'
+	'exception-removed': 'Exception removed.',
+	'join-date-saved': 'Join date saved.'
 };
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -42,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		access.listSections(db)
 	]);
 	const p = a.permissions;
+	const contact = p.has('member.view_private_contact') ? await getAdminContact(db, m.id) : null;
 	const key = url.searchParams.get('notice');
 	return {
 		notice: key ? (NOTICES[key] ?? null) : null,
@@ -57,8 +60,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			twoFactorEnabled: m.twoFactorEnabled === true,
 			createdAt: m.createdAt.toISOString(),
 			activatedAt: m.activatedAt?.toISOString() ?? null,
+			joinedOn: m.joinedOn,
 			hasHistory
 		},
+		contact,
 		isSelf: m.id === a.memberId,
 		effective: effective && {
 			classification: effective.classification,
@@ -89,7 +94,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			reset2fa: p.has('member.reset_2fa'),
 			anonymize: p.has('member.anonymize'),
 			delete: p.has('member.delete'),
-			grantException: p.has('member.grant_exception')
+			grantException: p.has('member.grant_exception'),
+			viewContact: p.has('member.view_private_contact')
 		}
 	};
 };
@@ -128,6 +134,16 @@ export const actions = {
 				),
 			event.params.id,
 			'saved'
+		);
+	}),
+
+	setJoinedOn: guard('member.edit', async (event: Ev, auth) => {
+		const f = await event.request.formData();
+		return run(
+			() =>
+				svc.setJoinedOn(getDb(), actor(event, auth), event.params.id, formString(f, 'joinedOn')),
+			event.params.id,
+			'join-date-saved'
 		);
 	}),
 

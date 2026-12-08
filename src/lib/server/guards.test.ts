@@ -33,6 +33,22 @@ describe('route guards', () => {
 		expect(actionCount).toBeGreaterThan(5);
 	});
 
+	it('requires the directory section in every directory page load, and a signed-in member in every profile page (3a)', () => {
+		const need = (dir: string, call: string) => {
+			const files = walk(join(routes, dir)).filter((f) => f.endsWith('+page.server.ts'));
+			expect(files.length, dir).toBeGreaterThan(0);
+			for (const f of files) expect(readFileSync(f, 'utf8'), f).toContain(call);
+		};
+		need('directory', "requireSection(locals, 'directory')");
+		need('profile', 'requireSignedIn(');
+	});
+
+	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
+		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
+		expect(src).not.toMatch(/params\./);
+		expect(src).not.toMatch(/formString\(f, '(memberId|member_id|id)'\)/);
+	});
+
 	it('requires a permission in every admin page load', () => {
 		for (const f of walk(join(routes, 'admin')).filter(
 			(p) => p.endsWith('+page.server.ts') || p.endsWith('+layout.server.ts')

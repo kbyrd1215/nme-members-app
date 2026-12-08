@@ -13,6 +13,7 @@ import {
 	accountInvitation,
 	classification,
 	member,
+	memberProfile,
 	memberRole,
 	role,
 	rolePermission,
@@ -25,6 +26,7 @@ import { validatePassword } from '../auth/password-policy.js';
 import { sendEmail, sendEmailQuietly } from '../email/send.js';
 import { invitationEmail, securityNoticeEmail } from '../email/templates.js';
 import { canManageRole, diffRoles, type PermissionSet } from '../authz/rules.js';
+import { validateJoinDate } from '../profiles/validation.js';
 import { DomainError } from './errors.js';
 import { hashToken, INVITATION_LIFETIME_MS, isUsable, newToken } from './tokens.js';
 
@@ -84,6 +86,7 @@ export async function getMember(db: Db, id: string) {
 			activatedAt: member.activatedAt,
 			deactivatedAt: member.deactivatedAt,
 			anonymizedAt: member.anonymizedAt,
+			joinedOn: member.joinedOn,
 			email: userTable.email,
 			twoFactorEnabled: userTable.twoFactorEnabled,
 			classificationKey: classification.key,
@@ -249,6 +252,7 @@ export type CreateInput = {
 	lastName: string;
 	classificationKey: string;
 	roleKeys: string[];
+	joinedOn: string;
 };
 
 export async function createMember(
@@ -258,6 +262,8 @@ export async function createMember(
 	input: CreateInput
 ) {
 	const email = normaliseEmail(input.email);
+	const joined = validateJoinDate(input.joinedOn);
+	if (!joined.ok) throw new DomainError(joined.error);
 	const [existing] = await db
 		.select({ id: userTable.id })
 		.from(userTable)
@@ -308,7 +314,8 @@ export async function createMember(
 					lastName: input.lastName,
 					classificationId: cls.id,
 					status: 'invited',
-					createdBy: actor.memberId
+					createdBy: actor.memberId,
+					joinedOn: joined.value
 				})
 				.returning({ id: member.id });
 			if (wanted.length)
@@ -322,7 +329,12 @@ export async function createMember(
 					action: 'member.created',
 					targetType: 'member',
 					targetId: m.id,
-					detail: { email, classification: cls.key, roles: wanted.map((r) => r.key) },
+					detail: {
+						email,
+						classification: cls.key,
+						roles: wanted.map((r) => r.key),
+						joinedOn: joined.value
+					},
 					ipAddress: actor.ip
 				},
 				tx
@@ -392,6 +404,28 @@ export async function updateName(
 				targetType: 'member',
 				targetId: memberId,
 				detail: { changed: ['name'] },
+				ipAddress: actor.ip
+			},
+			tx
+		);
+	});
+}
+
+export async function setJoinedOn(db: Db, actor: Actor, memberId: string, value: string) {
+	const v = validateJoinDate(value);
+	if (!v.ok) throw new DomainError(v.error);
+	const m = await getMember(db, memberId);
+	if (!m) throw new DomainError('Member not found.');
+	if (m.joinedOn === v.value) return;
+	await db.transaction(async (tx) => {
+		await tx.update(member).set({ joinedOn: v.value }).where(eq(member.id, memberId));
+		await writeAudit(
+			{
+				actorMemberId: actor.memberId,
+				action: 'member.join_date_changed',
+				targetType: 'member',
+				targetId: memberId,
+				detail: { from: m.joinedOn, to: v.value },
 				ipAddress: actor.ip
 			},
 			tx
@@ -517,6 +551,43 @@ export async function deactivate(db: Db, actor: Actor, memberId: string) {
 			.update(member)
 			.set({ status: 'deactivated', deactivatedAt: new Date() })
 			.where(eq(member.id, memberId));
+		// Deactivation withdraws permission to contact the member (REQ-PROFILE-012). Reactivating does not turn them back on.
+		const now = new Date();
+		const cleared = await tx
+			.update(memberProfile)
+			.set({
+				optInEmail: false,
+				optInPhone: false,
+				optInMail: false,
+				optInEmailAt: now,
+				optInPhoneAt: now,
+				optInMailAt: now,
+				updatedAt: now
+			})
+			.where(
+				and(
+					eq(memberProfile.memberId, memberId),
+					or(
+						eq(memberProfile.optInEmail, true),
+						eq(memberProfile.optInPhone, true),
+						eq(memberProfile.optInMail, true)
+					)
+				)
+			)
+			.returning({ id: memberProfile.memberId });
+		if (cleared.length) {
+			await writeAudit(
+				{
+					actorMemberId: actor.memberId,
+					action: 'member.contact_opt_ins_cleared',
+					targetType: 'member',
+					targetId: memberId,
+					detail: { reason: 'deactivated' },
+					ipAddress: actor.ip
+				},
+				tx
+			);
+		}
 		await writeAudit(
 			{
 				actorMemberId: actor.memberId,

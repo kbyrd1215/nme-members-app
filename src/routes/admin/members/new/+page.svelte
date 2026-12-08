@@ -49,6 +49,22 @@
 			/>
 		</div>
 		<div class="field">
+			<label for="joinedOn">Date joined the club</label>
+			<input
+				id="joinedOn"
+				name="joinedOn"
+				type="date"
+				required
+				min="1900-01-01"
+				value={form?.values?.joinedOn ?? ''}
+				aria-describedby="joined-hint"
+			/>
+			<p id="joined-hint" class="hint">
+				The date this person became a member of the club, not today’s date. It is shown as month and
+				year on their profile.
+			</p>
+		</div>
+		<div class="field">
 			<label for="classification">Classification</label>
 			<select id="classification" name="classification" required>
 				{#each data.classifications as c (c.key)}

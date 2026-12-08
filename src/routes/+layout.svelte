@@ -8,6 +8,8 @@
 {#if data.me}
 	<header class="sitebar">
 		<a href={resolve('/')} class="grow"><strong>North Mississippi Endurance</strong></a>
+		{#if data.me.canDirectory}<a href={resolve('/directory')}>Directory</a>{/if}
+		<a href={resolve('/profile')}>My profile</a>
 		{#if data.me.canAdmin}<a href={resolve('/admin/members')}>Admin</a>{/if}
 		<a href={resolve('/account/security')}>Account security</a>
 		<span>{data.me.name}</span>

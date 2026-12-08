@@ -85,6 +85,11 @@ export const PERMISSIONS = [
 		description: 'Give one member access to one section, with a reason'
 	},
 	{
+		key: 'member.view_private_contact',
+		description:
+			'See a member’s private phone, address, social links and contact opt-ins on the admin member screen'
+	},
+	{
 		key: 'access.configure',
 		description: 'Manage classifications, roles and which sections each classification may open'
 	},
