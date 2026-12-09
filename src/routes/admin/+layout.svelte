@@ -6,7 +6,8 @@
 
 <nav class="sitebar" aria-label="Administration">
 	<strong>Administration</strong>
-	<a href={resolve('/admin/members')}>Members</a>
+	{#if data.nav.members}<a href={resolve('/admin/members')}>Members</a>{/if}
+	{#if data.nav.notifications}<a href={resolve('/admin/notifications')}>Notifications</a>{/if}
 	{#if data.nav.configure}
 		<a href={resolve('/admin/classifications')}>Classifications</a>
 		<a href={resolve('/admin/roles')}>Roles &amp; permissions</a>

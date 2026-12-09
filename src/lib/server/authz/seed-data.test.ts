@@ -35,16 +35,20 @@ describe('seed data', () => {
 			for (const p of perms) expect(keys).toContain(p);
 		}
 	});
-	it('gives the User Administrator the member.* permissions but not audit.view or access.configure', () => {
+	it('gives the User Administrator the member.* permissions plus notification.send, but not audit.view or access.configure', () => {
 		const memberKeys = PERMISSIONS.filter((p) => p.key.startsWith('member.'))
 			.map((p) => p.key)
 			.sort();
 		const ua = DEFAULT_ROLE_PERMISSIONS.user_administrator;
-		expect([...ua].sort()).toEqual(memberKeys);
+		expect([...ua].sort()).toEqual([...memberKeys, 'notification.send'].sort());
 		expect(ua).toContain('member.grant_exception');
 		expect(ua).toContain('member.view_private_contact');
 		expect(ua).not.toContain('audit.view');
 		expect(ua).not.toContain('access.configure');
+	});
+	it('lets the Content Editor send notifications (Phase 4a)', () => {
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send']);
+		expect(PERMISSIONS.map((p) => p.key)).toContain('notification.send');
 	});
 	it('defines nine sections with unique keys', () => {
 		expect(SECTIONS).toHaveLength(9);

@@ -93,7 +93,11 @@ export const PERMISSIONS = [
 		key: 'access.configure',
 		description: 'Manage classifications, roles and which sections each classification may open'
 	},
-	{ key: 'audit.view', description: 'View the audit log' }
+	{ key: 'audit.view', description: 'View the audit log' },
+	{
+		key: 'notification.send',
+		description: 'Send, edit and withdraw notifications, and see how many recipients have read them'
+	}
 ] as const;
 
 /** Names for the groups shown on the role screen (the part of the key before the dot). */
@@ -129,7 +133,11 @@ export const DEFAULT_CLASSIFICATION_SECTIONS: Record<string, readonly string[]> 
  * permission (it is locked); the others get these defaults and administrators may change them afterwards.
  */
 export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
-	user_administrator: PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key)
+	user_administrator: [
+		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
+		'notification.send'
+	],
+	content_editor: ['notification.send']
 };
 
 export const LOCKED_ROLE_KEY = 'system_administrator';

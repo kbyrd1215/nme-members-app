@@ -9,6 +9,15 @@ export function requirePermission(locals: App.Locals, key: string): AuthContext 
 	return auth;
 }
 
+/** Throws 401/403 unless the signed-in member holds at least one of the permissions (used by the administration area as a whole). */
+export function requireAnyPermission(locals: App.Locals, keys: readonly string[]): AuthContext {
+	const auth = locals.auth;
+	if (!auth) error(401, 'Not signed in');
+	if (!keys.some((k) => auth.permissions.has(k)))
+		error(403, 'You do not have permission to do that.');
+	return auth;
+}
+
 /** Throws 403 unless the signed-in member can open the section (classification or exception). */
 export function requireSection(locals: App.Locals, key: string): AuthContext {
 	const auth = locals.auth;

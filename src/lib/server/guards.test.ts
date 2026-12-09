@@ -54,6 +54,14 @@ describe('route guards', () => {
 		}
 	});
 
+	it('keeps member notification pages to the signed-in member: no member id from the URL or the form (4a)', () => {
+		const src = readFileSync(join(routes, 'notifications/+page.server.ts'), 'utf8');
+		expect(src).toContain('requireSignedIn(');
+		expect(src).not.toMatch(/params\./);
+		expect(src).not.toMatch(/formString\(f, '(memberId|member_id)'\)/);
+		expect((src.match(/requireSignedIn\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);
@@ -64,7 +72,7 @@ describe('route guards', () => {
 		for (const f of walk(join(routes, 'admin')).filter(
 			(p) => p.endsWith('+page.server.ts') || p.endsWith('+layout.server.ts')
 		)) {
-			expect(readFileSync(f, 'utf8'), f).toContain('requirePermission(');
+			expect(readFileSync(f, 'utf8'), f).toMatch(/require(Any)?Permission\(/);
 		}
 	});
 

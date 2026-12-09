@@ -223,3 +223,40 @@ export const photoUpload = pgTable('photo_upload', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
 });
+
+export type AudienceMode = 'all' | 'groups' | 'members';
+
+/** One announcement written by an authorized person (Phase 4a). Rows are never deleted by the application; withdrawing hides them. */
+export const notification = pgTable('notification', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	title: text('title').notNull(),
+	body: text('body').notNull(),
+	senderMemberId: uuid('sender_member_id').references(() => member.id, { onDelete: 'set null' }),
+	/** For notifications created by the system or on behalf of a group (for example "NME Board"); the sender is then not shown. */
+	sourceLabel: text('source_label'),
+	audienceMode: text('audience_mode').$type<AudienceMode>().notNull(),
+	/** Text made at send time, so it stays true if a classification or role is renamed later. */
+	audienceSummary: text('audience_summary').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	editedAt: timestamp('edited_at', { withTimezone: true }),
+	withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+	withdrawnBy: uuid('withdrawn_by')
+});
+
+/** One row per recipient, fixed when the notification is sent. read_at is the recipient's own state. */
+export const notificationRecipient = pgTable(
+	'notification_recipient',
+	{
+		notificationId: uuid('notification_id')
+			.notNull()
+			.references(() => notification.id, { onDelete: 'cascade' }),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id, { onDelete: 'cascade' }),
+		readAt: timestamp('read_at', { withTimezone: true })
+	},
+	(t) => [
+		primaryKey({ columns: [t.notificationId, t.memberId] }),
+		index('notification_recipient_member_idx').on(t.memberId, t.readAt)
+	]
+);

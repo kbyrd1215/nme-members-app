@@ -43,6 +43,13 @@
       "when": 1796779132881,
       "tag": "0005_heavy_mephisto",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796832061243,
+      "tag": "0006_familiar_franklin_richards",
+      "breakpoints": true
     }
   ]
 }
