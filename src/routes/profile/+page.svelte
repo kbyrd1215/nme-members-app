@@ -15,7 +15,18 @@
 	<h1>My profile</h1>
 	{#if data.notice}<p class="notice" role="status">{data.notice}</p>{/if}
 	<div class="person">
-		<span class="avatar" aria-hidden="true">{initials}</span>
+		{#if m.photoUrl}
+			<img
+				class="avatar-img avatar-lg"
+				src={m.photoUrl}
+				alt=""
+				width="96"
+				height="96"
+				referrerpolicy="no-referrer"
+			/>
+		{:else}
+			<span class="avatar avatar-lg" aria-hidden="true">{initials}</span>
+		{/if}
 		<div>
 			<h2>{m.firstName} {m.lastName}</h2>
 			<p class="meta">

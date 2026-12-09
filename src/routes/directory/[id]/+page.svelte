@@ -12,7 +12,18 @@
 <main class="page">
 	<p><a href={resolve('/directory')}>← Member directory</a></p>
 	<div class="person">
-		<span class="avatar" aria-hidden="true">{initials}</span>
+		{#if c.photoUrl}
+			<img
+				class="avatar-img avatar-lg"
+				src={c.photoUrl}
+				alt=""
+				width="96"
+				height="96"
+				referrerpolicy="no-referrer"
+			/>
+		{:else}
+			<span class="avatar avatar-lg" aria-hidden="true">{initials}</span>
+		{/if}
 		<div>
 			<h1 style="margin:0">{c.firstName} {c.lastName}</h1>
 			<p class="meta">

@@ -43,6 +43,17 @@ describe('route guards', () => {
 		need('profile', 'requireSignedIn(');
 	});
 
+	it('photo endpoints require a signed-in member, check the origin, and never read a member id from the request (3b)', () => {
+		const files = walk(join(routes, 'profile')).filter((f) => f.endsWith('+server.ts'));
+		expect(files.length).toBeGreaterThanOrEqual(2);
+		for (const f of files) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toContain('requireSignedIn(');
+			expect(src, f).toContain('isSameOrigin(');
+			expect(src, f).not.toMatch(/memberId'|member_id|params\./);
+		}
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

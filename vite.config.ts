@@ -23,9 +23,17 @@ export default defineConfig({
 					'default-src': ['self'],
 					'script-src': ['self'],
 					'style-src': ['self', 'unsafe-inline'],
-					'img-src': ['self', 'data:', 'blob:'],
+					'img-src': [
+						'self',
+						'data:',
+						'blob:',
+						'https://3834a9630c7e506369b6d595be9d3b0c.r2.cloudflarestorage.com'
+					],
 					'font-src': ['self', 'data:'],
-					'connect-src': ['self'],
+					'connect-src': [
+						'self',
+						'https://3834a9630c7e506369b6d595be9d3b0c.r2.cloudflarestorage.com'
+					],
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],

@@ -169,6 +169,27 @@
 		</section>
 	{/if}
 
+	{#if data.can.edit && data.photoUrl}
+		<section class="card" aria-labelledby="h-photo">
+			<h2 id="h-photo" style="margin-top:0">Photograph</h2>
+			<img
+				class="avatar-img avatar-lg"
+				src={data.photoUrl}
+				alt="This member’s photograph"
+				width="96"
+				height="96"
+				referrerpolicy="no-referrer"
+			/>
+			<p class="hint">
+				Visible to all active members. Remove it if it is not appropriate; the member can upload
+				another.
+			</p>
+			<form method="post" action="?/removePhoto">
+				<button class="btn secondary" type="submit">Remove photograph</button>
+			</form>
+		</section>
+	{/if}
+
 	{#if data.contact}
 		<section class="card" aria-labelledby="h-contact">
 			<h2 id="h-contact" style="margin-top:0">Contact details (private)</h2>

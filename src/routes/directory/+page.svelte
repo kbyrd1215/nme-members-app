@@ -41,7 +41,19 @@
 		<ul class="cards">
 			{#each data.cards as c (c.id)}
 				<li class="person">
-					<span class="avatar" aria-hidden="true">{initialsOf(c.firstName, c.lastName)}</span>
+					{#if c.photoUrl}
+						<img
+							class="avatar-img"
+							src={c.photoUrl}
+							alt=""
+							width="52"
+							height="52"
+							loading="lazy"
+							referrerpolicy="no-referrer"
+						/>
+					{:else}
+						<span class="avatar" aria-hidden="true">{initialsOf(c.firstName, c.lastName)}</span>
+					{/if}
 					<div>
 						<h2>
 							<a href={resolve('/directory/[id]', { id: c.id })}>{c.firstName} {c.lastName}</a>

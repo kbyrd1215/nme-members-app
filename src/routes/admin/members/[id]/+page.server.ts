@@ -11,6 +11,7 @@ import { DomainError } from '#lib/server/members/errors.js';
 import * as svc from '#lib/server/members/service.js';
 import * as access from '#lib/server/access/service.js';
 import { getAdminContact } from '#lib/server/profiles/service.js';
+import { getPhotoKey, removePhotoByAdmin, signedPhotoUrl } from '#lib/server/profiles/photos.js';
 
 const NOTICES: Record<string, string> = {
 	created: 'Member created and invitation sent.',
@@ -28,7 +29,8 @@ const NOTICES: Record<string, string> = {
 	'anonymity-removed': 'This member is shown under their own name again.',
 	'exception-granted': 'Exception recorded.',
 	'exception-removed': 'Exception removed.',
-	'join-date-saved': 'Join date saved.'
+	'join-date-saved': 'Join date saved.',
+	'photo-removed': 'Photograph removed.'
 };
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -44,6 +46,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		access.listSections(db)
 	]);
 	const p = a.permissions;
+	const photoUrl = await signedPhotoUrl(await getPhotoKey(db, m.id));
 	const contact = p.has('member.view_private_contact') ? await getAdminContact(db, m.id) : null;
 	const key = url.searchParams.get('notice');
 	return {
@@ -64,6 +67,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			hasHistory
 		},
 		contact,
+		photoUrl,
 		isSelf: m.id === a.memberId,
 		effective: effective && {
 			classification: effective.classification,
@@ -146,6 +150,15 @@ export const actions = {
 			'join-date-saved'
 		);
 	}),
+
+	removePhoto: guard('member.edit', async (event: Ev, auth) =>
+		run(
+			() =>
+				removePhotoByAdmin(getDb(), { memberId: auth.memberId, ip: ipOf(event) }, event.params.id),
+			event.params.id,
+			'photo-removed'
+		)
+	),
 
 	setClassification: guard('member.assign_classification', async (event: Ev, auth) => {
 		const f = await event.request.formData();

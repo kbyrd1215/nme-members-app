@@ -17,7 +17,6 @@ const PUBLIC_ROOTS = [
 	'/_app',
 	'/favicon.ico',
 	'/robots.txt'
-	// '/board/minutes'
 ];
 
 // A member who must set up two-factor can reach only these (REQ-AUTH-004).

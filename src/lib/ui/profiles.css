@@ -70,3 +70,16 @@ dl.facts dd {
 	grid-template-columns: 1fr 2fr;
 	gap: 0.5rem;
 }
+img.avatar-img {
+	flex: none;
+	width: 3.25rem;
+	height: 3.25rem;
+	border-radius: 50%;
+	object-fit: cover;
+	background: #eef2ef;
+}
+.avatar-lg {
+	width: 6rem !important;
+	height: 6rem !important;
+	font-size: 1.8rem;
+}

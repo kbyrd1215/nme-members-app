@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { invalidateAll } from '$app/navigation';
 	import '#lib/ui/profiles.css';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -13,6 +14,79 @@
 			(_, i) => (v ? v.links[i] : m.links[i]) ?? { label: '', url: '' }
 		)
 	);
+
+	// ---- photograph (3b): shrink to a 512-pixel square JPEG in the browser, upload straight to storage, then ask the server to verify it.
+	let busy = $state(false);
+	let photoMessage = $state('');
+	let photoError = $state('');
+	const initials = $derived(((m.firstName[0] ?? '') + (m.lastName[0] ?? '')).toUpperCase() || '?');
+
+	async function toJpeg(file: File): Promise<Blob> {
+		const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+		const side = Math.min(bmp.width, bmp.height);
+		const out = Math.min(512, side);
+		const canvas = document.createElement('canvas');
+		canvas.width = out;
+		canvas.height = out;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) throw new Error('no canvas');
+		ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+		return await new Promise<Blob>((res, rej) =>
+			canvas.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), 'image/jpeg', 0.85)
+		);
+	}
+
+	async function upload(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		busy = true;
+		photoError = '';
+		photoMessage = 'Preparing your picture…';
+		try {
+			let blob: Blob;
+			try {
+				blob = await toJpeg(file);
+			} catch {
+				throw new Error(
+					'That file could not be read as a picture. Choose a JPEG, PNG or WebP image.'
+				);
+			}
+			if (blob.size > 2 * 1024 * 1024)
+				throw new Error('The picture is still too large. Choose a smaller one.');
+			photoMessage = 'Uploading…';
+			const t = await fetch('/profile/photo/ticket', { method: 'POST' });
+			const ticket = (await t.json()) as {
+				message?: string;
+				ticketId?: string;
+				uploadUrl?: string;
+				contentType?: string;
+			};
+			if (!t.ok || !ticket.uploadUrl || !ticket.ticketId)
+				throw new Error(ticket.message ?? 'The upload could not be started.');
+			const put = await fetch(ticket.uploadUrl, {
+				method: 'PUT',
+				headers: { 'Content-Type': ticket.contentType ?? 'image/jpeg' },
+				body: blob
+			});
+			if (!put.ok) throw new Error('The upload did not finish. Please try again.');
+			const c = await fetch('/profile/photo/confirm', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ticketId: ticket.ticketId })
+			});
+			const done = (await c.json()) as { message?: string };
+			if (!c.ok) throw new Error(done.message ?? 'The picture was not accepted.');
+			photoMessage = 'Your photograph was saved.';
+			await invalidateAll();
+		} catch (e) {
+			photoMessage = '';
+			photoError = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
+		} finally {
+			busy = false;
+			input.value = '';
+		}
+	}
 </script>
 
 <svelte:head><title>Edit profile | North Mississippi Endurance</title></svelte:head>
@@ -25,6 +99,51 @@
 		needs a correction.
 	</p>
 	{#if data.notice}<p class="notice" role="status">{data.notice}</p>{/if}
+
+	<section class="card" aria-labelledby="h-photo">
+		<h2 id="h-photo" style="margin-top:0">Photograph</h2>
+		<div class="person">
+			{#if data.photoUrl}
+				<img
+					class="avatar-img avatar-lg"
+					src={data.photoUrl}
+					alt="Your current photograph"
+					width="96"
+					height="96"
+					referrerpolicy="no-referrer"
+				/>
+			{:else}
+				<span class="avatar avatar-lg" aria-hidden="true">{initials}</span>
+			{/if}
+			<div>
+				{#if data.photosEnabled}
+					<p class="hint">
+						Your photograph is visible to all active members. It is made square and shrunk on your
+						device before it is uploaded.
+					</p>
+					<div class="field">
+						<label for="photo">Choose a picture</label>
+						<input
+							id="photo"
+							type="file"
+							accept="image/jpeg,image/png,image/webp"
+							onchange={upload}
+							disabled={busy}
+						/>
+					</div>
+					<p role="status" aria-live="polite" class="hint">{photoMessage}</p>
+					{#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+					{#if data.photoUrl}
+						<form method="post" action="?/removePhoto">
+							<button class="btn secondary" type="submit" disabled={busy}>Remove photograph</button>
+						</form>
+					{/if}
+				{:else}
+					<p class="hint">Photograph upload is not set up yet. Your initials are shown instead.</p>
+				{/if}
+			</div>
+		</div>
+	</section>
 
 	<section class="card" aria-labelledby="h-details">
 		<h2 id="h-details" style="margin-top:0">Your details</h2>

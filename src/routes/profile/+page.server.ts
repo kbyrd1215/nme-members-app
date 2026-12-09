@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { requireSignedIn } from '#lib/server/authz/guard.js';
 import { getDb } from '#lib/server/db/client.js';
 import { getOwnProfile } from '#lib/server/profiles/service.js';
+import { signedPhotoUrl } from '#lib/server/profiles/photos.js';
 import { formatJoinMonth } from '#lib/server/profiles/validation.js';
 
 const NOTICES: Record<string, string> = { saved: 'Saved.' };
@@ -16,6 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		notice: key ? (NOTICES[key] ?? null) : null,
 		me: {
+			photoUrl: await signedPhotoUrl(p.photoKey),
 			firstName: me.firstName,
 			lastName: me.lastName,
 			email: me.email,

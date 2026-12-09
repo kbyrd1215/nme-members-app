@@ -11,13 +11,16 @@ import {
 	saveOptIns,
 	saveVisibility
 } from '#lib/server/profiles/service.js';
+import { removeOwnPhoto, signedPhotoUrl } from '#lib/server/profiles/photos.js';
+import { storageConfigured } from '#lib/server/storage/r2.js';
 import { MAX_SOCIAL_LINKS } from '#lib/server/profiles/validation.js';
 import { isVisibility } from '#lib/server/profiles/visibility.js';
 
 const NOTICES: Record<string, string> = {
 	details: 'Your details were saved.',
 	privacy: 'Your privacy choices were saved.',
-	optins: 'Your contact permissions were saved.'
+	optins: 'Your contact permissions were saved.',
+	'photo-removed': 'Your photograph was removed.'
 };
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -30,7 +33,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		notice: key ? (NOTICES[key] ?? null) : null,
 		maxLinks: MAX_SOCIAL_LINKS,
+		photosEnabled: storageConfigured(),
+		photoUrl: await signedPhotoUrl(p.photoKey),
 		me: {
+			firstName: me.firstName,
+			lastName: me.lastName,
 			email: me.email,
 			phone: p.phone ?? '',
 			address: {
@@ -104,6 +111,12 @@ export const actions = {
 			throw e;
 		}
 		redirect(303, '/profile/edit?notice=privacy');
+	},
+
+	removePhoto: async (event) => {
+		const auth = requireSignedIn(event.locals);
+		await removeOwnPhoto(getDb(), actor(event, auth.memberId));
+		redirect(303, '/profile/edit?notice=photo-removed');
 	},
 
 	optins: async (event) => {

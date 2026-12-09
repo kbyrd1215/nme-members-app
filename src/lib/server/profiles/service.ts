@@ -21,6 +21,7 @@ import {
 	validateSocialLinks,
 	type AddressInput
 } from './validation.js';
+import { signedPhotoUrl } from './photos.js';
 import { DEFAULT_SETTINGS, visibleFields, type Settings } from './visibility.js';
 
 export type ProfileActor = { memberId: string; ip: string | null };
@@ -35,6 +36,8 @@ const EMPTY_PROFILE = {
 	region: null,
 	postalCode: null,
 	socialLinks: [] as SocialLink[],
+	photoKey: null as string | null,
+	photoUpdatedAt: null as Date | null,
 	...DEFAULT_SETTINGS,
 	optInEmail: false,
 	optInPhone: false,
@@ -258,10 +261,23 @@ export type PublicCard = {
 	phone: string | null;
 	address: string[] | null;
 	social: SocialLink[] | null;
+	/** A signed, one-hour address for the photograph, or null (initials are shown). Never the storage key. */
+	photoUrl: string | null;
 };
 
+type UnsignedCard = Omit<PublicCard, 'photoUrl'> & { photoKey: string | null };
+
+async function signCards(cards: UnsignedCard[]): Promise<PublicCard[]> {
+	return Promise.all(
+		cards.map(async ({ photoKey, ...rest }) => ({
+			...rest,
+			photoUrl: await signedPhotoUrl(photoKey)
+		}))
+	);
+}
+
 /** The only function that turns stored data into something another member sees. Returns null when they may not see this member. */
-function toCard(viewer: Viewer, r: CardRow): PublicCard | null {
+function toCard(viewer: Viewer, r: CardRow): UnsignedCard | null {
 	const v = visibleFields(viewer, {
 		memberId: r.id,
 		status: r.status,
@@ -287,7 +303,9 @@ function toCard(viewer: Viewer, r: CardRow): PublicCard | null {
 		email: v.email ? r.email : null,
 		phone: v.phone ? p.phone : null,
 		address: v.address && addr.length ? addr : null,
-		social: v.social && p.socialLinks.length ? p.socialLinks : null
+		social: v.social && p.socialLinks.length ? p.socialLinks : null,
+		// The photograph is part of the always-visible basics (REQ-PROFILE-007), so it is shown whenever the member is shown.
+		photoKey: p.photoKey
 	};
 }
 
@@ -330,7 +348,8 @@ export async function getMemberCard(
 		.leftJoin(memberProfile, eq(memberProfile.memberId, member.id))
 		.where(eq(member.id, targetId))
 		.limit(1);
-	return r ? toCard(viewer, rowToCard(r)) : null;
+	const card = r ? toCard(viewer, rowToCard(r)) : null;
+	return card ? (await signCards([card]))[0] : null;
 }
 
 export async function listDirectoryClassifications(db: Db) {
@@ -375,9 +394,9 @@ export async function listDirectory(db: Db, viewer: Viewer, q: DirectoryQuery) {
 		.orderBy(asc(member.lastName), asc(member.firstName), asc(member.id))
 		.limit(DIRECTORY_PAGE_SIZE)
 		.offset((page - 1) * DIRECTORY_PAGE_SIZE);
-	const cards = rows
-		.map((r) => toCard(viewer, rowToCard(r)))
-		.filter((c): c is PublicCard => c !== null);
+	const cards = await signCards(
+		rows.map((r) => toCard(viewer, rowToCard(r))).filter((c): c is UnsignedCard => c !== null)
+	);
 	return { cards, total, page, pages };
 }
 

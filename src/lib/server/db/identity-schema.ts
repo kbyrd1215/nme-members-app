@@ -195,6 +195,9 @@ export const memberProfile = pgTable('member_profile', {
 	region: text('region'),
 	postalCode: text('postal_code'),
 	socialLinks: jsonb('social_links').$type<SocialLink[]>().notNull().default([]),
+	/** Random object key of the current photograph in the private bucket (3b). Null = no photo, initials are shown. */
+	photoKey: text('photo_key'),
+	photoUpdatedAt: timestamp('photo_updated_at', { withTimezone: true }),
 	showEmail: text('show_email').$type<Visibility>().notNull().default('private'),
 	showPhone: text('show_phone').$type<Visibility>().notNull().default('private'),
 	showAddress: text('show_address').$type<Visibility>().notNull().default('private'),
@@ -207,4 +210,16 @@ export const memberProfile = pgTable('member_profile', {
 	optInPhoneAt: timestamp('opt_in_phone_at', { withTimezone: true }),
 	optInMailAt: timestamp('opt_in_mail_at', { withTimezone: true }),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** An issued upload ticket: the member may put one file at object_key until expires_at. Confirmed or expired tickets are deleted. */
+export const photoUpload = pgTable('photo_upload', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	memberId: uuid('member_id')
+		.notNull()
+		.references(() => member.id, { onDelete: 'cascade' }),
+	objectKey: text('object_key').notNull().unique(),
+	contentType: text('content_type').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
 });
