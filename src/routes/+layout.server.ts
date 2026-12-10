@@ -1,4 +1,5 @@
 import type { LayoutServerLoad } from './$types';
+import { ADMIN_AREA_PERMISSIONS } from '#lib/server/authz/admin-area.js';
 import { getDb } from '#lib/server/db/client.js';
 import { realName } from '#lib/server/members/display.js';
 import { unreadCount } from '#lib/server/notifications/service.js';
@@ -11,7 +12,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	return {
 		me: {
 			name: realName(a),
-			canAdmin: a.permissions.has('member.view_admin') || a.permissions.has('notification.send'),
+			canAdmin: ADMIN_AREA_PERMISSIONS.some((k) => a.permissions.has(k)),
 			canDirectory: a.sections.has('directory'),
 			unread
 		}

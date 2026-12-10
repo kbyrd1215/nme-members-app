@@ -5,12 +5,24 @@ import { ipOf } from '#lib/server/auth/request-ip.js';
 import { getDb } from '#lib/server/db/client.js';
 import { formString } from '#lib/server/forms.js';
 import { DomainError } from '#lib/server/members/errors.js';
-import { BODY_MAX, TITLE_MAX, validateNotification, type NotificationInput } from '#lib/server/notifications/rules.js';
-import { listAudienceOptions, previewAudience, sendNotification } from '#lib/server/notifications/service.js';
+import {
+	BODY_MAX,
+	TITLE_MAX,
+	validateNotification,
+	type NotificationInput
+} from '#lib/server/notifications/rules.js';
+import {
+	listAudienceOptions,
+	previewAudience,
+	sendNotification
+} from '#lib/server/notifications/service.js';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	requirePermission(locals, 'notification.send');
-	return { options: await listAudienceOptions(getDb()), limits: { title: TITLE_MAX, body: BODY_MAX } };
+	return {
+		options: await listAudienceOptions(getDb()),
+		limits: { title: TITLE_MAX, body: BODY_MAX }
+	};
 };
 
 /** Reads the form into the same shape for both steps, so "Send" re-checks everything the "Check" step checked. */
@@ -46,7 +58,8 @@ export const actions = {
 		if (!v.ok) return fail(400, { message: v.message, values: input });
 		let id: string;
 		try {
-			id = (await sendNotification(getDb(), { memberId: auth.memberId, ip: ipOf(event) }, v.value)).id;
+			id = (await sendNotification(getDb(), { memberId: auth.memberId, ip: ipOf(event) }, v.value))
+				.id;
 		} catch (e) {
 			if (e instanceof DomainError) return fail(400, { message: e.message, values: input });
 			throw e;

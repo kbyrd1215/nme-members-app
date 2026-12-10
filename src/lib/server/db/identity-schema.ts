@@ -198,6 +198,8 @@ export const memberProfile = pgTable('member_profile', {
 	/** Random object key of the current photograph in the private bucket (3b). Null = no photo, initials are shown. */
 	photoKey: text('photo_key'),
 	photoUpdatedAt: timestamp('photo_updated_at', { withTimezone: true }),
+	/** Set when the member dismisses the dashboard's "Set up your profile" card (Phase 4b). */
+	setupDismissedAt: timestamp('setup_dismissed_at', { withTimezone: true }),
 	showEmail: text('show_email').$type<Visibility>().notNull().default('private'),
 	showPhone: text('show_phone').$type<Visibility>().notNull().default('private'),
 	showAddress: text('show_address').$type<Visibility>().notNull().default('private'),
@@ -260,3 +262,14 @@ export const notificationRecipient = pgTable(
 		index('notification_recipient_member_idx').on(t.memberId, t.readAt)
 	]
 );
+
+/** Inspirational or humorous quotes for the dashboard (Phase 4b). Disposable content: deleting is permanent. */
+export const quote = pgTable('quote', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	text: text('text').notNull(),
+	author: text('author'),
+	active: boolean('active').notNull().default(true),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+	createdBy: uuid('created_by')
+});

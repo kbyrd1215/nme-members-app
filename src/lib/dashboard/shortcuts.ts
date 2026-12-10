@@ -1,0 +1,49 @@
+// Which shortcuts the dashboard shows. Pure. A shortcut is a convenience only: hiding or showing a link never decides access
+// (the hook and each page still check). Only pages that exist today are listed; later phases add their entries here.
+export type ShortcutHref =
+	| '/profile'
+	| '/notifications'
+	| '/account/security'
+	| '/directory'
+	| '/admin/members'
+	| '/admin/notifications'
+	| '/admin/quotes'
+	| '/admin/classifications'
+	| '/admin/audit';
+
+export type Shortcut = { label: string; href: ShortcutHref };
+export type Access = { sections: ReadonlySet<string>; permissions: ReadonlySet<string> };
+
+type Entry = Shortcut & { needs: { section?: string; permission?: string } | null };
+
+const ENTRIES: readonly Entry[] = [
+	{ label: 'My profile', href: '/profile', needs: null },
+	{ label: 'Notifications', href: '/notifications', needs: null },
+	{ label: 'Account security', href: '/account/security', needs: null },
+	{ label: 'Member directory', href: '/directory', needs: { section: 'directory' } },
+	{
+		label: 'Members (administration)',
+		href: '/admin/members',
+		needs: { permission: 'member.view_admin' }
+	},
+	{
+		label: 'Send a notification',
+		href: '/admin/notifications',
+		needs: { permission: 'notification.send' }
+	},
+	{ label: 'Manage quotes', href: '/admin/quotes', needs: { permission: 'quote.manage' } },
+	{
+		label: 'Access settings',
+		href: '/admin/classifications',
+		needs: { permission: 'access.configure' }
+	},
+	{ label: 'Audit log', href: '/admin/audit', needs: { permission: 'audit.view' } }
+];
+
+export function shortcutsFor(access: Access): Shortcut[] {
+	return ENTRIES.filter((e) => {
+		if (!e.needs) return true;
+		if (e.needs.section) return access.sections.has(e.needs.section);
+		return e.needs.permission ? access.permissions.has(e.needs.permission) : false;
+	}).map(({ label, href }) => ({ label, href }));
+}

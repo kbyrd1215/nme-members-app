@@ -62,6 +62,13 @@ describe('route guards', () => {
 		expect((src.match(/requireSignedIn\(/g) ?? []).length).toBeGreaterThanOrEqual(4);
 	});
 
+	it('keeps the dashboard to the signed-in member: dismissing the setup card uses the session only (4b)', () => {
+		const src = readFileSync(join(routes, '+page.server.ts'), 'utf8');
+		expect(src).toContain('requireSignedIn(');
+		expect(src).not.toMatch(/params\./);
+		expect(src).not.toMatch(/formString\(/);
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

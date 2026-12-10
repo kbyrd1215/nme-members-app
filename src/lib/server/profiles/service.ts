@@ -38,6 +38,7 @@ const EMPTY_PROFILE = {
 	socialLinks: [] as SocialLink[],
 	photoKey: null as string | null,
 	photoUpdatedAt: null as Date | null,
+	setupDismissedAt: null as Date | null,
 	...DEFAULT_SETTINGS,
 	optInEmail: false,
 	optInPhone: false,

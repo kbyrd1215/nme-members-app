@@ -97,6 +97,10 @@ export const PERMISSIONS = [
 	{
 		key: 'notification.send',
 		description: 'Send, edit and withdraw notifications, and see how many recipients have read them'
+	},
+	{
+		key: 'quote.manage',
+		description: 'Add, edit, activate, deactivate and delete the dashboard quotes'
 	}
 ] as const;
 
@@ -137,7 +141,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
 		'notification.send'
 	],
-	content_editor: ['notification.send']
+	content_editor: ['notification.send', 'quote.manage']
 };
 
 export const LOCKED_ROLE_KEY = 'system_administrator';

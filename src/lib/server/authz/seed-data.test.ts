@@ -46,9 +46,11 @@ describe('seed data', () => {
 		expect(ua).not.toContain('audit.view');
 		expect(ua).not.toContain('access.configure');
 	});
-	it('lets the Content Editor send notifications (Phase 4a)', () => {
-		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send']);
-		expect(PERMISSIONS.map((p) => p.key)).toContain('notification.send');
+	it('lets the Content Editor send notifications and manage quotes (Phase 4)', () => {
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send', 'quote.manage']);
+		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
+		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
+		expect(PERMISSIONS).toHaveLength(17);
 	});
 	it('defines nine sections with unique keys', () => {
 		expect(SECTIONS).toHaveLength(9);
