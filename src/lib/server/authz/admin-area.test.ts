@@ -6,7 +6,9 @@ describe('admin area', () => {
 		expect([...ADMIN_AREA_PERMISSIONS]).toEqual([
 			'member.view_admin',
 			'notification.send',
-			'quote.manage'
+			'quote.manage',
+			'event.manage',
+			'event.manage_types'
 		]);
 	});
 	it('sends each person to the first screen they may use', () => {
@@ -14,6 +16,8 @@ describe('admin area', () => {
 		expect(adminLanding(new Set(['notification.send', 'quote.manage']))).toBe(
 			'/admin/notifications'
 		);
-		expect(adminLanding(new Set(['quote.manage']))).toBe('/admin/quotes');
+		expect(adminLanding(new Set(['quote.manage', 'event.manage']))).toBe('/admin/quotes');
+		expect(adminLanding(new Set(['event.manage', 'event.manage_types']))).toBe('/admin/events');
+		expect(adminLanding(new Set(['event.manage_types']))).toBe('/admin/event-types');
 	});
 });

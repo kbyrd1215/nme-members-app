@@ -12,7 +12,9 @@ export const load: LayoutServerLoad = ({ locals }) => {
 			configure: a.permissions.has('access.configure'),
 			audit: a.permissions.has('audit.view'),
 			notifications: a.permissions.has('notification.send'),
-			quotes: a.permissions.has('quote.manage')
+			quotes: a.permissions.has('quote.manage'),
+			events: a.permissions.has('event.manage'),
+			eventTypes: a.permissions.has('event.manage_types')
 		}
 	};
 };

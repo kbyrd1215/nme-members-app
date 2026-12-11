@@ -50,7 +50,17 @@ describe('seed data', () => {
 		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send', 'quote.manage']);
 		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
 		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
-		expect(PERMISSIONS).toHaveLength(17);
+		expect(PERMISSIONS).toHaveLength(20);
+	});
+	it('gives the Event Manager the three event permissions and nobody else but the System Administrator (Phase 5)', () => {
+		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual([
+			'event.manage',
+			'event.delete',
+			'event.manage_types'
+		]);
+		for (const [roleKey, keys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
+			if (roleKey !== 'event_manager') expect(keys.some((k) => k.startsWith('event.'))).toBe(false);
+		}
 	});
 	it('defines nine sections with unique keys', () => {
 		expect(SECTIONS).toHaveLength(9);

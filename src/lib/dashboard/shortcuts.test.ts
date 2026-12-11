@@ -26,15 +26,29 @@ describe('shortcutsFor', () => {
 	it('shows every shortcut to someone with everything', () => {
 		const all = access(
 			['directory'],
-			['member.view_admin', 'notification.send', 'quote.manage', 'access.configure', 'audit.view']
+			[
+				'member.view_admin',
+				'notification.send',
+				'quote.manage',
+				'event.manage',
+				'access.configure',
+				'audit.view'
+			]
 		);
-		expect(shortcutsFor(all)).toHaveLength(9);
+		expect(shortcutsFor(all)).toHaveLength(10);
 	});
 	it('never lists a shortcut twice', () => {
 		const hrefs = shortcutsFor(
 			access(
 				['directory'],
-				['member.view_admin', 'notification.send', 'quote.manage', 'access.configure', 'audit.view']
+				[
+					'member.view_admin',
+					'notification.send',
+					'quote.manage',
+					'event.manage',
+					'access.configure',
+					'audit.view'
+				]
 			)
 		).map((s) => s.href);
 		expect(new Set(hrefs).size).toBe(hrefs.length);

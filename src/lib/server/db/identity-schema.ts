@@ -8,6 +8,7 @@ import {
 	pgTable,
 	primaryKey,
 	text,
+	time,
 	timestamp,
 	uniqueIndex,
 	uuid
@@ -273,3 +274,84 @@ export const quote = pgTable('quote', {
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 	createdBy: uuid('created_by')
 });
+
+// ---- Phase 5: calendar, events and RSVPs.
+// Dates and clock times are stored exactly as typed (all events are in Central Time); no time zone is stored.
+
+/** Group Run, Race, ... A type is retired, never deleted. No rows in event_type_classification means visible to every classification. */
+export const eventType = pgTable('event_type', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	/** Code name for the seeded types; generated for types an administrator adds. */
+	key: text('key').notNull().unique(),
+	name: text('name').notNull(),
+	shortLabel: text('short_label').notNull().unique(),
+	/** A key from the fixed colour palette (events/rules.ts). */
+	color: text('color').notNull(),
+	sortOrder: integer('sort_order').notNull().default(0),
+	retiredAt: timestamp('retired_at', { withTimezone: true })
+});
+
+/** Restricts an event type to the listed classifications. Absent rows mean everyone may see events of that type. */
+export const eventTypeClassification = pgTable(
+	'event_type_classification',
+	{
+		eventTypeId: uuid('event_type_id')
+			.notNull()
+			.references(() => eventType.id, { onDelete: 'cascade' }),
+		classificationId: uuid('classification_id')
+			.notNull()
+			.references(() => classification.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.eventTypeId, t.classificationId] })]
+);
+
+export const event = pgTable(
+	'event',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		title: text('title').notNull(),
+		eventTypeId: uuid('event_type_id')
+			.notNull()
+			.references(() => eventType.id),
+		startsOn: date('starts_on').notNull(),
+		/** Null means an all-day event. */
+		startTime: time('start_time'),
+		endsOn: date('ends_on'),
+		endTime: time('end_time'),
+		location: text('location'),
+		organizer: text('organizer'),
+		description: text('description'),
+		extraInfo: text('extra_info'),
+		websiteUrl: text('website_url'),
+		rsvpEnabled: boolean('rsvp_enabled').notNull().default(false),
+		/** Null means a draft. Members never see drafts. */
+		publishedAt: timestamp('published_at', { withTimezone: true }),
+		createdBy: uuid('created_by'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('event_starts_on_idx').on(t.startsOn),
+		index('event_published_at_idx').on(t.publishedAt)
+	]
+);
+
+export type RsvpResponse = 'going' | 'maybe' | 'not_going';
+
+export const eventRsvp = pgTable(
+	'event_rsvp',
+	{
+		eventId: uuid('event_id')
+			.notNull()
+			.references(() => event.id, { onDelete: 'cascade' }),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id, { onDelete: 'cascade' }),
+		response: text('response').$type<RsvpResponse>().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ columns: [t.eventId, t.memberId] }),
+		index('event_rsvp_member_idx').on(t.memberId)
+	]
+);

@@ -1,0 +1,95 @@
+/* Event pills and event screens (Phase 5). Colours are classes, not inline styles, so they work under the content security policy. */
+.pill-teal {
+	background: #1b766e;
+	color: #ffffff;
+}
+.pill-burgundy {
+	background: #8c1d40;
+	color: #ffffff;
+}
+.pill-amber {
+	background: #f0b429;
+	color: #3b2a00;
+}
+.pill-slate {
+	background: #44546a;
+	color: #ffffff;
+}
+.pill-green {
+	background: #2f6b2f;
+	color: #ffffff;
+}
+.pill-blue {
+	background: #1f5fa8;
+	color: #ffffff;
+}
+.pill-purple {
+	background: #6b3fa0;
+	color: #ffffff;
+}
+.pill-orange {
+	background: #a8480f;
+	color: #ffffff;
+}
+
+.pill {
+	display: inline-block;
+	padding: 0 0.45em;
+	border-radius: 4px;
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+.filter-grid {
+	display: grid;
+	gap: 0.5rem 1rem;
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+	align-items: end;
+	margin: 0.75rem 0;
+}
+.event-form {
+	display: grid;
+	gap: 0.25rem;
+	max-width: 44rem;
+}
+.event-form .two {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+.event-form textarea {
+	width: 100%;
+}
+.swatches {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+}
+.rsvp-lists {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.rsvp-lists ul {
+	margin: 0.25rem 0 0;
+	padding-left: 1.1rem;
+}
+.event-summary {
+	margin: 0.25rem 0 0;
+}

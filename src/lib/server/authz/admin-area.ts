@@ -2,14 +2,23 @@
 export const ADMIN_AREA_PERMISSIONS = [
 	'member.view_admin',
 	'notification.send',
-	'quote.manage'
+	'quote.manage',
+	'event.manage',
+	'event.manage_types'
 ] as const;
 
+export type AdminLanding =
+	| '/admin/members'
+	| '/admin/notifications'
+	| '/admin/quotes'
+	| '/admin/events'
+	| '/admin/event-types';
+
 /** Where /admin sends a person: the first screen they may use. */
-export function adminLanding(
-	permissions: ReadonlySet<string>
-): '/admin/members' | '/admin/notifications' | '/admin/quotes' {
+export function adminLanding(permissions: ReadonlySet<string>): AdminLanding {
 	if (permissions.has('member.view_admin')) return '/admin/members';
 	if (permissions.has('notification.send')) return '/admin/notifications';
-	return '/admin/quotes';
+	if (permissions.has('quote.manage')) return '/admin/quotes';
+	if (permissions.has('event.manage')) return '/admin/events';
+	return '/admin/event-types';
 }

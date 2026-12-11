@@ -9,6 +9,8 @@
 	{#if data.nav.members}<a href={resolve('/admin/members')}>Members</a>{/if}
 	{#if data.nav.notifications}<a href={resolve('/admin/notifications')}>Notifications</a>{/if}
 	{#if data.nav.quotes}<a href={resolve('/admin/quotes')}>Quotes</a>{/if}
+	{#if data.nav.events}<a href={resolve('/admin/events')}>Events</a>{/if}
+	{#if data.nav.eventTypes}<a href={resolve('/admin/event-types')}>Event types</a>{/if}
 	{#if data.nav.configure}
 		<a href={resolve('/admin/classifications')}>Classifications</a>
 		<a href={resolve('/admin/roles')}>Roles &amp; permissions</a>

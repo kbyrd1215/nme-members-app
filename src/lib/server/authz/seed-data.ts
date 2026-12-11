@@ -40,7 +40,7 @@ export const ROLES = [
 		name: 'Event Manager',
 		requires2fa: false,
 		isSystem: true,
-		description: 'Manages events (permissions arrive in Phase 5).'
+		description: 'Creates and manages calendar events and event types.'
 	},
 	{
 		key: 'content_editor',
@@ -101,6 +101,17 @@ export const PERMISSIONS = [
 	{
 		key: 'quote.manage',
 		description: 'Add, edit, activate, deactivate and delete the dashboard quotes'
+	},
+	{
+		key: 'event.manage',
+		description:
+			'Create and edit events, publish and unpublish them, see drafts and every RSVP name'
+	},
+	{ key: 'event.delete', description: 'Delete events' },
+	{
+		key: 'event.manage_types',
+		description:
+			'Add, edit, retire and restore event types, and choose which classifications see each type'
 	}
 ] as const;
 
@@ -141,7 +152,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
 		'notification.send'
 	],
-	content_editor: ['notification.send', 'quote.manage']
+	content_editor: ['notification.send', 'quote.manage'],
+	event_manager: ['event.manage', 'event.delete', 'event.manage_types']
 };
 
 export const LOCKED_ROLE_KEY = 'system_administrator';

@@ -8,6 +8,7 @@ export type ShortcutHref =
 	| '/admin/members'
 	| '/admin/notifications'
 	| '/admin/quotes'
+	| '/admin/events'
 	| '/admin/classifications'
 	| '/admin/audit';
 
@@ -32,6 +33,7 @@ const ENTRIES: readonly Entry[] = [
 		needs: { permission: 'notification.send' }
 	},
 	{ label: 'Manage quotes', href: '/admin/quotes', needs: { permission: 'quote.manage' } },
+	{ label: 'Event administration', href: '/admin/events', needs: { permission: 'event.manage' } },
 	{
 		label: 'Access settings',
 		href: '/admin/classifications',
