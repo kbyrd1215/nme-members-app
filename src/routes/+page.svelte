@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { RSVP_LABELS } from '#lib/events/calendar.js';
+	import { formatDateRange, formatTimeRange } from '#lib/events/dates.js';
 	import { formatWhen } from '#lib/ui/format.js';
+	import TypePill from '#lib/ui/TypePill.svelte';
 	import '#lib/ui/dashboard.css';
+	import '#lib/ui/events.css';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const excerpt = (s: string) => (s.length > 140 ? `${s.slice(0, 140).trimEnd()}…` : s);
@@ -14,44 +18,58 @@
 <main class="page wide">
 	<h1>Welcome, {data.firstName}</h1>
 
-	<div class={data.showSetup ? 'dash' : 'dash dash-single'}>
-		{#if data.showSetup}
+	<div class={data.showSetup || data.showEvents ? 'dash' : 'dash dash-single'}>
+		{#if data.showSetup || data.showEvents}
 			<div class="dash-main">
-				<section class="card" aria-labelledby="h-setup">
+				{#if data.showSetup}<section class="card" aria-labelledby="h-setup">
 					<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
 					<p>Take a minute to make the directory work for you:</p>
 					<ul>
 						<li>Add a photograph.</li>
-						<li>
-							Choose who can see your email, phone, address and social links. Everything is private
-							until you change it.
-						</li>
+						<li>Choose who can see your email, phone, address and social links. Everything is private until you change it.</li>
 						<li>Choose your contact permissions. All are off until you turn them on.</li>
 					</ul>
 					<div class="row-actions">
 						<a class="btn" href={resolve('/profile/edit')}>Open my profile settings</a>
-						<form method="post" action="?/dismissSetup">
-							<button class="btn secondary" type="submit">Dismiss</button>
-						</form>
+						<form method="post" action="?/dismissSetup"><button class="btn secondary" type="submit">Dismiss</button></form>
 					</div>
-				</section>
+				</section>{/if}
+
+				{#if data.showEvents}
+					<section class="card" aria-labelledby="h-events">
+						<h2 id="h-events" style="margin-top:0">Upcoming events</h2>
+						{#if data.events.length === 0}
+							<p>No upcoming events.</p>
+						{:else}
+							<ul class="dash-notes">
+								{#each data.events as e (e.id)}
+									<li>
+										<TypePill label={e.typeLabel} color={e.typeColor} name={e.typeName} />
+										<a href={resolve('/calendar/[id]', { id: e.id })}>{e.title}</a>
+										{#if e.draft}<span class="badge">Draft</span>{/if}
+										{#if e.rsvpEnabled && !e.draft}<span class="meta">{e.myRsvp ? `Your RSVP: ${RSVP_LABELS[e.myRsvp]}` : 'RSVP open: you have not responded'}</span>{/if}
+										<span class="meta">{formatDateRange(e)}{e.startTime ? ` · ${formatTimeRange(e.startTime, e.endTime)}` : ' · All day'}{e.location ? ` · ${e.location}` : ''}</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						<p><a href={resolve('/calendar')}>Open the calendar</a></p>
+					</section>
+				{/if}
 			</div>
 		{/if}
 
 		<div class="dash-side">
 			<section class="card" aria-labelledby="h-notes">
 				<h2 id="h-notes" style="margin-top:0">Notifications</h2>
-				<p class="hint">
-					{data.unread === 0 ? 'No unread notifications.' : `${data.unread} unread`}
-				</p>
+				<p class="hint">{data.unread === 0 ? 'No unread notifications.' : `${data.unread} unread`}</p>
 				{#if data.latest.length === 0}
 					<p>Nothing yet.</p>
 				{:else}
 					<ul class="dash-notes">
 						{#each data.latest as n (n.id)}
 							<li>
-								<strong>{n.title}</strong>
-								{#if !n.read}<span class="badge">Unread</span>{/if}
+								<strong>{n.title}</strong> {#if !n.read}<span class="badge">Unread</span>{/if}
 								<span class="meta">{formatWhen(n.createdAt)} · From {n.sender}</span>
 								<span class="dash-excerpt">{excerpt(n.body)}</span>
 							</li>
@@ -73,7 +91,7 @@
 			{#if data.quote}
 				<figure class="quote">
 					<blockquote><p>{data.quote.text}</p></blockquote>
-					{#if data.quote.author}<figcaption>~ {data.quote.author}</figcaption>{/if}
+					{#if data.quote.author}<figcaption>— {data.quote.author}</figcaption>{/if}
 				</figure>
 			{/if}
 		</div>

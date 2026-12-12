@@ -69,6 +69,43 @@ describe('route guards', () => {
 		expect(src).not.toMatch(/formString\(/);
 	});
 
+	it('opens every calendar page and RSVP action only with the calendar section, and takes the member from the session (5b)', () => {
+		for (const f of ['calendar/+page.server.ts', 'calendar/[id]/+page.server.ts']) {
+			const src = readFileSync(join(routes, f), 'utf8');
+			expect(src, f).toContain("requireSection(locals, 'calendar')");
+		}
+		const detail = readFileSync(join(routes, 'calendar/[id]/+page.server.ts'), 'utf8');
+		expect(detail).toContain("requireSection(event.locals, 'calendar')");
+		expect(detail).not.toMatch(/formString\([^)]*'(memberId|member_id|viewer)'\)/);
+		expect(detail).not.toMatch(/searchParams\.get\('(memberId|member_id)'\)/);
+	});
+
+	it('reads events for members only through events/visible.ts, so hidden events cannot leak (5b, P5-13)', () => {
+		const memberFiles = [
+			...walk(routes).filter(
+				(p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)
+			),
+			join(process.cwd(), 'src/lib/server/dashboard/service.ts')
+		];
+		for (const f of memberFiles) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).not.toContain('events/service');
+			expect(src, f).not.toMatch(
+				/\b(event|eventRsvp|eventType|eventTypeClassification)\b[^\n]*identity-schema/
+			);
+		}
+		const calendarSrc =
+			readFileSync(join(routes, 'calendar/+page.server.ts'), 'utf8') +
+			readFileSync(join(routes, 'calendar/[id]/+page.server.ts'), 'utf8') +
+			readFileSync(join(routes, '+page.server.ts'), 'utf8');
+		expect(calendarSrc).toContain('events/visible.js');
+		// The visibility rule itself: drafts need event.manage, and the type check names the viewer's classification.
+		const visible = readFileSync(join(process.cwd(), 'src/lib/server/events/visible.ts'), 'utf8');
+		expect(visible).toContain('if (v.canManage) return undefined');
+		expect(visible).toContain('isNotNull(event.publishedAt)');
+		expect(visible).toContain('etc.event_type_id');
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

@@ -36,23 +36,23 @@ export function daysBetween(from: string, to: string): number {
 	const a = DATE.exec(from);
 	const b = DATE.exec(to);
 	if (!a || !b) throw new Error('Invalid date');
-	return Math.round(
-		(Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3])) -
-			Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]))) /
-			86400000
-	);
+	return Math.round((Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3])) - Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]))) / 86400000);
 }
 
 /** Today's date in Central Time, using the runtime's built-in time zone support. */
 export function clubToday(now: Date = new Date()): string {
-	const parts = new Intl.DateTimeFormat('en-US', {
-		timeZone: CLUB_TIME_ZONE,
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit'
-	}).formatToParts(now);
+	const parts = new Intl.DateTimeFormat('en-US', { timeZone: CLUB_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
 	const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
 	return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+export type ClubNow = { date: string; time: string };
+
+/** The current date and 24-hour time ("HH:MM") in Central Time. */
+export function clubNow(now: Date = new Date()): ClubNow {
+	const parts = new Intl.DateTimeFormat('en-US', { timeZone: CLUB_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+	const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+	return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
 }
 
 export type EventDates = { startsOn: string; endsOn: string | null };
@@ -60,6 +60,18 @@ export type EventStatus = 'upcoming' | 'current' | 'past';
 
 /** The last day an event covers. */
 export const lastDay = (e: EventDates): string => e.endsOn ?? e.startsOn;
+
+/**
+ * An event has finished once its last day is over, or, on its last day, once its end time has passed.
+ * With no end time it is treated as lasting until the end of its last day (we do not guess a length).
+ */
+export function isFinished(e: EventDates & { endTime: string | null }, now: ClubNow): boolean {
+	const c = compareDates(lastDay(e), now.date);
+	if (c < 0) return true;
+	if (c > 0) return false;
+	const end = e.endTime ? normalizeTime(e.endTime) : null;
+	return end !== null && end <= now.time;
+}
 
 export function eventStatus(e: EventDates, today: string): EventStatus {
 	if (compareDates(lastDay(e), today) < 0) return 'past';
@@ -81,20 +93,7 @@ export function formatTimeRange(start: string | null, end: string | null): strin
 	return end ? `${formatTime(start)} – ${formatTime(end)}` : formatTime(start);
 }
 
-const MONTHS = [
-	'January',
-	'February',
-	'March',
-	'April',
-	'May',
-	'June',
-	'July',
-	'August',
-	'September',
-	'October',
-	'November',
-	'December'
-];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** "Saturday, March 14, 2027". */
@@ -114,7 +113,5 @@ export function formatDateRange(e: EventDates): string {
 	const year = e.startsOn.slice(0, 4);
 	if (!e.endsOn || e.endsOn === e.startsOn) return `${short(e.startsOn)}, ${year}`;
 	const endYear = e.endsOn.slice(0, 4);
-	return endYear === year
-		? `${short(e.startsOn)} – ${short(e.endsOn)}, ${year}`
-		: `${short(e.startsOn)}, ${year} – ${short(e.endsOn)}, ${endYear}`;
+	return endYear === year ? `${short(e.startsOn)} – ${short(e.endsOn)}, ${year}` : `${short(e.startsOn)}, ${year} – ${short(e.endsOn)}, ${endYear}`;
 }

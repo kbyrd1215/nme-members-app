@@ -15,6 +15,10 @@ describe('shortcutsFor', () => {
 		expect(labels(access(['directory'], []))).toContain('Member directory');
 		expect(labels(access(['calendar'], []))).not.toContain('Member directory');
 	});
+	it('adds the calendar only with the calendar section', () => {
+		expect(labels(access(['calendar'], []))).toContain('Calendar');
+		expect(labels(access(['directory'], []))).not.toContain('Calendar');
+	});
 	it('adds each administration shortcut only for its own permission', () => {
 		const l = labels(access([], ['notification.send']));
 		expect(l).toContain('Send a notification');
@@ -25,7 +29,7 @@ describe('shortcutsFor', () => {
 	});
 	it('shows every shortcut to someone with everything', () => {
 		const all = access(
-			['directory'],
+			['directory', 'calendar'],
 			[
 				'member.view_admin',
 				'notification.send',
@@ -35,12 +39,12 @@ describe('shortcutsFor', () => {
 				'audit.view'
 			]
 		);
-		expect(shortcutsFor(all)).toHaveLength(10);
+		expect(shortcutsFor(all)).toHaveLength(11);
 	});
 	it('never lists a shortcut twice', () => {
 		const hrefs = shortcutsFor(
 			access(
-				['directory'],
+				['directory', 'calendar'],
 				[
 					'member.view_admin',
 					'notification.send',

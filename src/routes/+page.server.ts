@@ -5,6 +5,7 @@ import { shortcutsFor } from '#lib/dashboard/shortcuts.js';
 import { getDb } from '#lib/server/db/client.js';
 import { dismissSetupPrompt, showSetupPrompt } from '#lib/server/dashboard/service.js';
 import { listForMember, unreadCount } from '#lib/server/notifications/service.js';
+import { eventViewer, upcomingEvents } from '#lib/server/events/visible.js';
 import { randomActiveQuote } from '#lib/server/quotes/service.js';
 
 // The member dashboard (REQ-DASH-001 to 006). Everything here is the signed-in member's own data or content every member may see.
@@ -12,25 +13,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const a = requireSignedIn(locals);
 	const db = getDb();
 	const viewer = { memberId: a.memberId, isAdmin: a.permissions.has('member.view_admin') };
-	const [inbox, unread, quote, setup] = await Promise.all([
+	const canSeeCalendar = a.sections.has('calendar');
+	const [inbox, unread, quote, setup, events] = await Promise.all([
 		listForMember(db, viewer, { filter: 'all', page: 1, pageSize: 2 }),
 		unreadCount(db, a.memberId),
 		randomActiveQuote(db),
-		showSetupPrompt(db, a.memberId)
+		showSetupPrompt(db, a.memberId),
+		canSeeCalendar ? upcomingEvents(db, eventViewer(a), 3) : Promise.resolve([])
 	]);
 	return {
 		firstName: a.firstName,
 		unread,
-		latest: inbox.items.map((i) => ({
-			id: i.id,
-			title: i.title,
-			body: i.body,
-			sender: i.sender,
-			read: i.read,
-			createdAt: i.createdAt.toISOString()
-		})),
+		latest: inbox.items.map((i) => ({ id: i.id, title: i.title, body: i.body, sender: i.sender, read: i.read, createdAt: i.createdAt.toISOString() })),
 		quote,
 		showSetup: setup,
+		showEvents: canSeeCalendar,
+		events: events.map((e) => ({ id: e.id, title: e.title, typeName: e.typeName, typeLabel: e.typeLabel, typeColor: e.typeColor, startsOn: e.startsOn, endsOn: e.endsOn, startTime: e.startTime, endTime: e.endTime, location: e.location, draft: e.draft, rsvpEnabled: e.rsvpEnabled, myRsvp: e.myRsvp })),
 		shortcuts: shortcutsFor({ sections: a.sections, permissions: a.permissions })
 	};
 };

@@ -4,6 +4,7 @@ export type ShortcutHref =
 	| '/profile'
 	| '/notifications'
 	| '/account/security'
+	| '/calendar'
 	| '/directory'
 	| '/admin/members'
 	| '/admin/notifications'
@@ -21,6 +22,7 @@ const ENTRIES: readonly Entry[] = [
 	{ label: 'My profile', href: '/profile', needs: null },
 	{ label: 'Notifications', href: '/notifications', needs: null },
 	{ label: 'Account security', href: '/account/security', needs: null },
+	{ label: 'Calendar', href: '/calendar', needs: { section: 'calendar' } },
 	{ label: 'Member directory', href: '/directory', needs: { section: 'directory' } },
 	{
 		label: 'Members (administration)',
