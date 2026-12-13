@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
 	bigserial,
 	boolean,
@@ -355,3 +356,81 @@ export const eventRsvp = pgTable(
 		index('event_rsvp_member_idx').on(t.memberId)
 	]
 );
+
+export type DocumentKind = 'bylaws' | 'general' | 'minutes' | 'financial';
+
+/** Club documents (Phase 6). Bylaws, general documents, board minutes and financial statements are stored once, here. */
+export const document = pgTable(
+	'document',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		kind: text('kind').$type<DocumentKind>().notNull(),
+		title: text('title').notNull(),
+		/** Meeting date (minutes), reporting period end date (financial), or the document's own date. */
+		documentDate: date('document_date').notNull(),
+		description: text('description'),
+		/** Null means a draft. Members never see drafts. */
+		publishedAt: timestamp('published_at', { withTimezone: true }),
+		createdBy: uuid('created_by'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('document_kind_date_idx').on(t.kind, t.documentDate),
+		index('document_published_at_idx').on(t.publishedAt),
+		// Only one bylaws record may exist; a new file is a new version of it.
+		uniqueIndex('document_one_bylaws_idx')
+			.on(t.kind)
+			.where(sql`kind = 'bylaws'`)
+	]
+);
+
+/** One stored file. The highest version number of a document is the current one. */
+export const documentVersion = pgTable(
+	'document_version',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		documentId: uuid('document_id')
+			.notNull()
+			.references(() => document.id, { onDelete: 'cascade' }),
+		version: integer('version').notNull(),
+		objectKey: text('object_key').notNull().unique(),
+		fileName: text('file_name').notNull(),
+		contentType: text('content_type').notNull(),
+		sizeBytes: integer('size_bytes').notNull(),
+		uploadedBy: uuid('uploaded_by'),
+		uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('document_version_unique_idx').on(t.documentId, t.version)]
+);
+
+/** General documents only: no rows means visible to everyone who holds the Club Documents section. */
+export const documentClassification = pgTable(
+	'document_classification',
+	{
+		documentId: uuid('document_id')
+			.notNull()
+			.references(() => document.id, { onDelete: 'cascade' }),
+		classificationId: uuid('classification_id')
+			.notNull()
+			.references(() => classification.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.documentId, t.classificationId] })]
+);
+
+/** An upload in progress: the browser has a signed address for pending/<random> and has not yet confirmed. */
+export const documentUpload = pgTable('document_upload', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	memberId: uuid('member_id')
+		.notNull()
+		.references(() => member.id, { onDelete: 'cascade' }),
+	kind: text('kind').$type<DocumentKind>().notNull(),
+	/** Set when the upload is a new version of an existing document. */
+	documentId: uuid('document_id').references(() => document.id, { onDelete: 'cascade' }),
+	objectKey: text('object_key').notNull().unique(),
+	fileName: text('file_name').notNull(),
+	contentType: text('content_type').notNull(),
+	sizeBytes: integer('size_bytes').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+});

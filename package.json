@@ -25,7 +25,8 @@
 		"maintenance:purge-logs": "tsx scripts/purge-logs.ts",
 		"db:seed": "tsx scripts/seed.ts",
 		"admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
-		"quotes:import": "tsx scripts/import-quotes.ts"
+		"quotes:import": "tsx scripts/import-quotes.ts",
+		"spike:r2": "tsx scripts/spike-r2-download.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

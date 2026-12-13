@@ -8,7 +8,10 @@ describe('admin area', () => {
 			'notification.send',
 			'quote.manage',
 			'event.manage',
-			'event.manage_types'
+			'event.manage_types',
+			'document.manage',
+			'minutes.manage',
+			'financial.manage'
 		]);
 	});
 	it('sends each person to the first screen they may use', () => {
@@ -18,6 +21,10 @@ describe('admin area', () => {
 		);
 		expect(adminLanding(new Set(['quote.manage', 'event.manage']))).toBe('/admin/quotes');
 		expect(adminLanding(new Set(['event.manage', 'event.manage_types']))).toBe('/admin/events');
-		expect(adminLanding(new Set(['event.manage_types']))).toBe('/admin/event-types');
+		expect(adminLanding(new Set(['event.manage_types', 'document.manage']))).toBe(
+			'/admin/event-types'
+		);
+		expect(adminLanding(new Set(['minutes.manage']))).toBe('/admin/documents');
+		expect(adminLanding(new Set(['financial.manage']))).toBe('/admin/documents');
 	});
 });

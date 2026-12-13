@@ -30,7 +30,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 type Ev = RequestEvent<{ id: string }>;
 
-async function run(event: Ev, change: (viewer: ReturnType<typeof eventViewer>, id: string) => Promise<void>) {
+async function run(
+	event: Ev,
+	change: (viewer: ReturnType<typeof eventViewer>, id: string) => Promise<void>
+) {
 	const a = requireSection(event.locals, 'calendar');
 	if (!isUuid(event.params.id)) error(404, 'Event not found');
 	try {

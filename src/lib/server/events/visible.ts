@@ -5,7 +5,13 @@
 // see every type and also drafts (marked as drafts). Nothing outside this file may query the event tables for a member.
 import { and, asc, count, eq, isNotNull, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { event, eventRsvp, eventType, eventTypeClassification, member } from '../db/identity-schema.js';
+import {
+	event,
+	eventRsvp,
+	eventType,
+	eventTypeClassification,
+	member
+} from '../db/identity-schema.js';
 import { DomainError } from '../members/errors.js';
 import { displayName } from '../members/display.js';
 import { isRsvpChoice, rsvpOpen, type RsvpChoice } from '../../events/calendar.js';
@@ -95,7 +101,12 @@ function shape(r: Row) {
 export type VisibleEvent = ReturnType<typeof shape>;
 
 /** Events that touch the date range (first to last day inclusive). */
-export async function eventsInRange(db: Db, viewer: EventViewer, from: string, to: string): Promise<VisibleEvent[]> {
+export async function eventsInRange(
+	db: Db,
+	viewer: EventViewer,
+	from: string,
+	to: string
+): Promise<VisibleEvent[]> {
 	const rows = await db
 		.select(columns)
 		.from(event)
@@ -111,11 +122,18 @@ export type UpcomingEvent = VisibleEvent & { myRsvp: RsvpChoice | null };
  * The next events that have not finished, soonest first (the dashboard panel), each with the viewer's own RSVP.
  * Finished means the last day is over, or on the last day the end time has passed (same rule as isFinished()).
  */
-export async function upcomingEvents(db: Db, viewer: EventViewer, limit: number, now: ClubNow = clubNow()): Promise<UpcomingEvent[]> {
+export async function upcomingEvents(
+	db: Db,
+	viewer: EventViewer,
+	limit: number,
+	now: ClubNow = clubNow()
+): Promise<UpcomingEvent[]> {
 	const rows = await db
 		.select({
 			...columns,
-			mine: sql<string | null>`(select r.response from ${eventRsvp} r where r.event_id = ${event.id} and r.member_id = ${viewer.memberId})`
+			mine: sql<
+				string | null
+			>`(select r.response from ${eventRsvp} r where r.event_id = ${event.id} and r.member_id = ${viewer.memberId})`
 		})
 		.from(event)
 		.innerJoin(eventType, eq(eventType.id, event.eventTypeId))
@@ -132,7 +150,11 @@ export async function upcomingEvents(db: Db, viewer: EventViewer, limit: number,
 }
 
 /** A single event, or null when it does not exist OR the viewer may not see it: the two cases look identical. */
-export async function getVisibleEvent(db: Db, viewer: EventViewer, id: string): Promise<VisibleEvent | null> {
+export async function getVisibleEvent(
+	db: Db,
+	viewer: EventViewer,
+	id: string
+): Promise<VisibleEvent | null> {
 	const [r] = await db
 		.select(columns)
 		.from(event)
@@ -145,7 +167,12 @@ export async function getVisibleEvent(db: Db, viewer: EventViewer, id: string): 
 /** Types the viewer can see (the legend). Retired types are left out. */
 export async function visibleTypes(db: Db, viewer: EventViewer) {
 	const rows = await db
-		.select({ id: eventType.id, name: eventType.name, shortLabel: eventType.shortLabel, color: eventType.color })
+		.select({
+			id: eventType.id,
+			name: eventType.name,
+			shortLabel: eventType.shortLabel,
+			color: eventType.color
+		})
 		.from(eventType)
 		.where(
 			and(
@@ -178,13 +205,27 @@ export type RsvpView = {
 
 export async function rsvpView(db: Db, viewer: EventViewer, eventId: string): Promise<RsvpView> {
 	const rows = await db
-		.select({ response: eventRsvp.response, id: member.id, firstName: member.firstName, lastName: member.lastName, anonymizedAt: member.anonymizedAt })
+		.select({
+			response: eventRsvp.response,
+			id: member.id,
+			firstName: member.firstName,
+			lastName: member.lastName,
+			anonymizedAt: member.anonymizedAt
+		})
 		.from(eventRsvp)
 		.innerJoin(member, eq(member.id, eventRsvp.memberId))
 		.where(and(eq(eventRsvp.eventId, eventId), eq(member.status, 'active')))
 		.orderBy(asc(member.lastName), asc(member.firstName));
 	const who = { memberId: viewer.memberId, isAdmin: viewer.isAdmin };
-	const names = (r: RsvpChoice) => rows.filter((x) => x.response === r).map((x) => displayName({ id: x.id, firstName: x.firstName, lastName: x.lastName, anonymizedAt: x.anonymizedAt }, who));
+	const names = (r: RsvpChoice) =>
+		rows
+			.filter((x) => x.response === r)
+			.map((x) =>
+				displayName(
+					{ id: x.id, firstName: x.firstName, lastName: x.lastName, anonymizedAt: x.anonymizedAt },
+					who
+				)
+			);
 	const notGoing = names('not_going');
 	const mine = rows.find((x) => x.id === viewer.memberId)?.response;
 	return {
@@ -197,18 +238,32 @@ export async function rsvpView(db: Db, viewer: EventViewer, eventId: string): Pr
 }
 
 /** The signed-in member's own response only; the member id always comes from the session. `choice` null withdraws it. */
-export async function setMyRsvp(db: Db, viewer: EventViewer, eventId: string, choice: RsvpChoice | null, now: ClubNow = clubNow()): Promise<void> {
+export async function setMyRsvp(
+	db: Db,
+	viewer: EventViewer,
+	eventId: string,
+	choice: RsvpChoice | null,
+	now: ClubNow = clubNow()
+): Promise<void> {
 	const e = await getVisibleEvent(db, viewer, eventId);
 	if (!e || e.draft) throw new DomainError('That event was not found.');
-	if (!rsvpOpen(e, now)) throw new DomainError(e.rsvpEnabled ? 'RSVP for this event has closed.' : 'This event does not take RSVPs.');
+	if (!rsvpOpen(e, now))
+		throw new DomainError(
+			e.rsvpEnabled ? 'RSVP for this event has closed.' : 'This event does not take RSVPs.'
+		);
 	if (choice === null) {
-		await db.delete(eventRsvp).where(and(eq(eventRsvp.eventId, eventId), eq(eventRsvp.memberId, viewer.memberId)));
+		await db
+			.delete(eventRsvp)
+			.where(and(eq(eventRsvp.eventId, eventId), eq(eventRsvp.memberId, viewer.memberId)));
 		return;
 	}
 	await db
 		.insert(eventRsvp)
 		.values({ eventId, memberId: viewer.memberId, response: choice })
-		.onConflictDoUpdate({ target: [eventRsvp.eventId, eventRsvp.memberId], set: { response: choice, updatedAt: new Date() } });
+		.onConflictDoUpdate({
+			target: [eventRsvp.eventId, eventRsvp.memberId],
+			set: { response: choice, updatedAt: new Date() }
+		});
 }
 
 /** How many responses an event has (used only to label counts on the event page). */
@@ -218,6 +273,13 @@ export async function responseCount(db: Db, eventId: string): Promise<number> {
 }
 
 /** Builds the viewer from the signed-in member. The permission sets come from the database on every request. */
-export function eventViewer(a: { memberId: string; permissions: ReadonlySet<string> }): EventViewer {
-	return { memberId: a.memberId, canManage: a.permissions.has('event.manage'), isAdmin: a.permissions.has('member.view_admin') };
+export function eventViewer(a: {
+	memberId: string;
+	permissions: ReadonlySet<string>;
+}): EventViewer {
+	return {
+		memberId: a.memberId,
+		canManage: a.permissions.has('event.manage'),
+		isAdmin: a.permissions.has('member.view_admin')
+	};
 }

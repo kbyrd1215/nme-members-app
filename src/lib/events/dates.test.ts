@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, clubToday, compareDates, daysBetween, eventStatus, clubNow, isFinished, formatDateLong, formatDateRange, formatTimeRange, isValidDate, normalizeTime } from './dates';
+import {
+	addDays,
+	clubToday,
+	compareDates,
+	daysBetween,
+	eventStatus,
+	clubNow,
+	isFinished,
+	formatDateLong,
+	formatDateRange,
+	formatTimeRange,
+	isValidDate,
+	normalizeTime
+} from './dates';
 
 describe('isValidDate and normalizeTime', () => {
 	it('accepts real dates and rejects impossible ones', () => {
@@ -75,8 +88,12 @@ describe('formatting', () => {
 	it('formats dates', () => {
 		expect(formatDateLong('2027-03-14')).toBe('Sunday, March 14, 2027');
 		expect(formatDateRange({ startsOn: '2027-03-14', endsOn: null })).toBe('Mar 14, 2027');
-		expect(formatDateRange({ startsOn: '2027-03-14', endsOn: '2027-03-16' })).toBe('Mar 14 – Mar 16, 2027');
-		expect(formatDateRange({ startsOn: '2026-12-30', endsOn: '2027-01-02' })).toBe('Dec 30, 2026 – Jan 2, 2027');
+		expect(formatDateRange({ startsOn: '2027-03-14', endsOn: '2027-03-16' })).toBe(
+			'Mar 14 – Mar 16, 2027'
+		);
+		expect(formatDateRange({ startsOn: '2026-12-30', endsOn: '2027-01-02' })).toBe(
+			'Dec 30, 2026 – Jan 2, 2027'
+		);
 	});
 });
 
@@ -89,14 +106,31 @@ describe('finished events', () => {
 		expect(isFinished(e, { date: '2026-12-09', time: '23:00' })).toBe(false);
 	});
 	it('lasts to the end of its last day when there is no end time', () => {
-		expect(isFinished({ startsOn: '2026-12-10', endsOn: null, endTime: null }, { date: '2026-12-10', time: '23:59' })).toBe(false);
-		expect(isFinished({ startsOn: '2026-12-10', endsOn: '2026-12-12', endTime: '09:00' }, { date: '2026-12-11', time: '20:00' })).toBe(false);
-		expect(isFinished({ startsOn: '2026-12-10', endsOn: '2026-12-12', endTime: '09:00' }, { date: '2026-12-12', time: '09:01' })).toBe(true);
+		expect(
+			isFinished(
+				{ startsOn: '2026-12-10', endsOn: null, endTime: null },
+				{ date: '2026-12-10', time: '23:59' }
+			)
+		).toBe(false);
+		expect(
+			isFinished(
+				{ startsOn: '2026-12-10', endsOn: '2026-12-12', endTime: '09:00' },
+				{ date: '2026-12-11', time: '20:00' }
+			)
+		).toBe(false);
+		expect(
+			isFinished(
+				{ startsOn: '2026-12-10', endsOn: '2026-12-12', endTime: '09:00' },
+				{ date: '2026-12-12', time: '09:01' }
+			)
+		).toBe(true);
 	});
 	it('reads Central Time, with midnight as 00', () => {
 		const n = clubNow(new Date('2026-12-11T06:05:00Z')); // 00:05 CST
 		expect(n).toEqual({ date: '2026-12-11', time: '00:05' });
-		expect(clubNow(new Date('2026-07-01T04:30:00Z'))).toEqual({ date: '2026-06-30', time: '23:30' }); // CDT
+		expect(clubNow(new Date('2026-07-01T04:30:00Z'))).toEqual({
+			date: '2026-06-30',
+			time: '23:30'
+		}); // CDT
 	});
 });
-

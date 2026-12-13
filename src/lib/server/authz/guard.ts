@@ -36,11 +36,15 @@ export function requireSignedIn(locals: App.Locals): AuthContext {
  * not something each action has to remember (deny by default, SEC-003).
  */
 export function guard<E extends RequestEvent, R>(
-	permission: string,
+	permission: string | readonly string[],
 	handler: (event: E, auth: AuthContext) => Promise<R> | R
 ) {
 	return async (event: E): Promise<R> => {
-		const auth = requirePermission(event.locals, permission);
+		// A list means "any of these"; the handler then checks the one that matches what it touches (documents have three).
+		const auth =
+			typeof permission === 'string'
+				? requirePermission(event.locals, permission)
+				: requireAnyPermission(event.locals, permission);
 		return handler(event, auth);
 	};
 }

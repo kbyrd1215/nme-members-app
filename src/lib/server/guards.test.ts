@@ -69,6 +69,36 @@ describe('route guards', () => {
 		expect(src).not.toMatch(/formString\(/);
 	});
 
+	it('document upload endpoints need a document permission, check the origin, check the permission of the actual kind, and take the member from the session (6a)', () => {
+		const files = walk(join(routes, 'admin/documents/upload')).filter((f) =>
+			f.endsWith('+server.ts')
+		);
+		expect(files.length).toBe(2);
+		for (const f of files) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toContain('requireAnyPermission(event.locals, DOCUMENT_PERMISSIONS)');
+			expect(src, f).toContain('isSameOrigin(');
+			expect(src, f).toContain('requirePermission(event.locals, MANAGE_PERMISSION[');
+			expect(src, f).not.toMatch(/params\./);
+			expect(src, f).not.toMatch(/b\.(memberId|member_id)|'memberId' in b/);
+		}
+	});
+
+	it('every administration document page and action starts from a document permission, and the download route too (6a)', () => {
+		for (const f of [
+			'admin/documents/+page.server.ts',
+			'admin/documents/new/+page.server.ts',
+			'admin/documents/[id]/+page.server.ts',
+			'admin/documents/[id]/download/+server.ts'
+		]) {
+			expect(readFileSync(join(routes, f), 'utf8'), f).toContain('requireAnyPermission(');
+		}
+		const actions = readFileSync(join(routes, 'admin/documents/[id]/+page.server.ts'), 'utf8');
+		expect((actions.match(/^\t\w+: guard\(DOCUMENT_PERMISSIONS,/gm) ?? []).length).toBe(4);
+		// The service, not the page, limits every change to the kinds this person manages.
+		expect((actions.match(/manageableKinds\(auth\.permissions\)/g) ?? []).length).toBe(4);
+	});
+
 	it('opens every calendar page and RSVP action only with the calendar section, and takes the member from the session (5b)', () => {
 		for (const f of ['calendar/+page.server.ts', 'calendar/[id]/+page.server.ts']) {
 			const src = readFileSync(join(routes, f), 'utf8');

@@ -1,10 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { coversDate, dayOfWeek, eventsByDay, isRsvpChoice, lastOfMonth, monthGrid, parseMonth, parseView, rsvpOpen, shiftMonth, splitChips } from './calendar';
+import {
+	coversDate,
+	dayOfWeek,
+	eventsByDay,
+	isRsvpChoice,
+	lastOfMonth,
+	monthGrid,
+	parseMonth,
+	parseView,
+	rsvpOpen,
+	shiftMonth,
+	splitChips
+} from './calendar';
 
 describe('month navigation', () => {
 	it('reads ?month and falls back to the current month for anything odd', () => {
 		expect(parseMonth('2026-03', '2026-12-10')).toEqual({ year: 2026, month: 3 });
-		for (const bad of [null, '', '2026-13', '2026-00', '1999-05', '2101-01', 'abc', '2026-3', '2026-03-01']) {
+		for (const bad of [
+			null,
+			'',
+			'2026-13',
+			'2026-00',
+			'1999-05',
+			'2101-01',
+			'abc',
+			'2026-3',
+			'2026-03-01'
+		]) {
 			expect(parseMonth(bad, '2026-12-10')).toEqual({ year: 2026, month: 12 });
 		}
 	});
@@ -40,7 +62,12 @@ describe('month grid', () => {
 });
 
 describe('events by day', () => {
-	const ev = (id: string, startsOn: string, endsOn: string | null, startTime: string | null) => ({ id, startsOn, endsOn, startTime });
+	const ev = (id: string, startsOn: string, endsOn: string | null, startTime: string | null) => ({
+		id,
+		startsOn,
+		endsOn,
+		startTime
+	});
 	it('puts a multi-day event on every day it covers, clipped to the range', () => {
 		const m = eventsByDay([ev('a', '2026-12-30', '2027-01-02', null)], '2026-12-31', '2027-01-01');
 		expect(m.get('2026-12-31')?.length).toBe(1);
@@ -48,7 +75,15 @@ describe('events by day', () => {
 		expect(m.has('2026-12-30')).toBe(false);
 	});
 	it('orders all-day first, then by time', () => {
-		const m = eventsByDay([ev('b', '2026-12-10', null, '18:00'), ev('c', '2026-12-10', null, '06:00'), ev('a', '2026-12-10', null, null)], '2026-12-10', '2026-12-10');
+		const m = eventsByDay(
+			[
+				ev('b', '2026-12-10', null, '18:00'),
+				ev('c', '2026-12-10', null, '06:00'),
+				ev('a', '2026-12-10', null, null)
+			],
+			'2026-12-10',
+			'2026-12-10'
+		);
 		expect(m.get('2026-12-10')?.map((e) => e.id)).toEqual(['a', 'c', 'b']);
 	});
 	it('reports whether an event covers a date', () => {
@@ -66,7 +101,9 @@ describe('chips and RSVP rules', () => {
 		const e = { startsOn: '2026-12-10', endsOn: '2026-12-12', endTime: null, rsvpEnabled: true };
 		expect(rsvpOpen(e, { date: '2026-12-12', time: '23:59' })).toBe(true);
 		expect(rsvpOpen(e, { date: '2026-12-13', time: '00:00' })).toBe(false);
-		expect(rsvpOpen({ ...e, rsvpEnabled: false }, { date: '2026-12-10', time: '08:00' })).toBe(false);
+		expect(rsvpOpen({ ...e, rsvpEnabled: false }, { date: '2026-12-10', time: '08:00' })).toBe(
+			false
+		);
 		const timed = { startsOn: '2026-12-10', endsOn: null, endTime: '07:30', rsvpEnabled: true };
 		expect(rsvpOpen(timed, { date: '2026-12-10', time: '07:29' })).toBe(true);
 		expect(rsvpOpen(timed, { date: '2026-12-10', time: '07:30' })).toBe(false);

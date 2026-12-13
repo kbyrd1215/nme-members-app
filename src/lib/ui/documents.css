@@ -1,0 +1,32 @@
+/* Club documents screens (Phase 6). */
+.doc-form {
+	display: grid;
+	gap: 0.25rem;
+	max-width: 44rem;
+}
+.doc-limits {
+	list-style: none;
+	margin: 0.25rem 0 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+}
+.doc-versions {
+	width: 100%;
+	border-collapse: collapse;
+}
+.doc-versions th,
+.doc-versions td {
+	text-align: left;
+	padding: 0.35rem 0.5rem;
+	border-bottom: 1px solid #dde4df;
+	vertical-align: top;
+}
+.storage-meter {
+	margin: 0.5rem 0;
+}
+.storage-meter progress {
+	width: 14rem;
+	max-width: 100%;
+}

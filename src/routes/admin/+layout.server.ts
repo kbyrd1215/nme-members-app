@@ -14,7 +14,10 @@ export const load: LayoutServerLoad = ({ locals }) => {
 			notifications: a.permissions.has('notification.send'),
 			quotes: a.permissions.has('quote.manage'),
 			events: a.permissions.has('event.manage'),
-			eventTypes: a.permissions.has('event.manage_types')
+			eventTypes: a.permissions.has('event.manage_types'),
+			documents: ['document.manage', 'minutes.manage', 'financial.manage'].some((k) =>
+				a.permissions.has(k)
+			)
 		}
 	};
 };

@@ -54,7 +54,14 @@ export const ROLES = [
 		name: 'Treasurer',
 		requires2fa: false,
 		isSystem: true,
-		description: 'Manages financial records (later phase).'
+		description: 'Uploads and manages financial statements.'
+	},
+	{
+		key: 'board_secretary',
+		name: 'Board Secretary',
+		requires2fa: false,
+		isSystem: true,
+		description: 'Uploads and manages board meeting minutes.'
 	},
 	{
 		key: 'forum_moderator',
@@ -112,6 +119,18 @@ export const PERMISSIONS = [
 		key: 'event.manage_types',
 		description:
 			'Add, edit, retire and restore event types, and choose which classifications see each type'
+	},
+	{
+		key: 'document.manage',
+		description: 'Upload, replace, edit, publish and delete the bylaws and general club documents'
+	},
+	{
+		key: 'minutes.manage',
+		description: 'Upload, replace, edit, publish and delete board meeting minutes'
+	},
+	{
+		key: 'financial.manage',
+		description: 'Upload, replace, edit, publish and delete financial statements'
 	}
 ] as const;
 
@@ -152,7 +171,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
 		'notification.send'
 	],
-	content_editor: ['notification.send', 'quote.manage'],
+	content_editor: ['notification.send', 'quote.manage', 'document.manage'],
+	treasurer: ['financial.manage'],
+	board_secretary: ['minutes.manage'],
 	event_manager: ['event.manage', 'event.delete', 'event.manage_types']
 };
 

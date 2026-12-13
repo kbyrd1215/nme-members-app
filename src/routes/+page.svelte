@@ -22,18 +22,23 @@
 		{#if data.showSetup || data.showEvents}
 			<div class="dash-main">
 				{#if data.showSetup}<section class="card" aria-labelledby="h-setup">
-					<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
-					<p>Take a minute to make the directory work for you:</p>
-					<ul>
-						<li>Add a photograph.</li>
-						<li>Choose who can see your email, phone, address and social links. Everything is private until you change it.</li>
-						<li>Choose your contact permissions. All are off until you turn them on.</li>
-					</ul>
-					<div class="row-actions">
-						<a class="btn" href={resolve('/profile/edit')}>Open my profile settings</a>
-						<form method="post" action="?/dismissSetup"><button class="btn secondary" type="submit">Dismiss</button></form>
-					</div>
-				</section>{/if}
+						<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
+						<p>Take a minute to make the directory work for you:</p>
+						<ul>
+							<li>Add a photograph.</li>
+							<li>
+								Choose who can see your email, phone, address and social links. Everything is
+								private until you change it.
+							</li>
+							<li>Choose your contact permissions. All are off until you turn them on.</li>
+						</ul>
+						<div class="row-actions">
+							<a class="btn" href={resolve('/profile/edit')}>Open my profile settings</a>
+							<form method="post" action="?/dismissSetup">
+								<button class="btn secondary" type="submit">Dismiss</button>
+							</form>
+						</div>
+					</section>{/if}
 
 				{#if data.showEvents}
 					<section class="card" aria-labelledby="h-events">
@@ -47,8 +52,16 @@
 										<TypePill label={e.typeLabel} color={e.typeColor} name={e.typeName} />
 										<a href={resolve('/calendar/[id]', { id: e.id })}>{e.title}</a>
 										{#if e.draft}<span class="badge">Draft</span>{/if}
-										{#if e.rsvpEnabled && !e.draft}<span class="meta">{e.myRsvp ? `Your RSVP: ${RSVP_LABELS[e.myRsvp]}` : 'RSVP open: you have not responded'}</span>{/if}
-										<span class="meta">{formatDateRange(e)}{e.startTime ? ` · ${formatTimeRange(e.startTime, e.endTime)}` : ' · All day'}{e.location ? ` · ${e.location}` : ''}</span>
+										{#if e.rsvpEnabled && !e.draft}<span class="meta">
+												{e.myRsvp
+													? `Your RSVP: ${RSVP_LABELS[e.myRsvp]}`
+													: 'RSVP open: you have not responded'}
+											</span>{/if}
+										<span class="meta">
+											{formatDateRange(e)}{e.startTime
+												? ` · ${formatTimeRange(e.startTime, e.endTime)}`
+												: ' · All day'}{e.location ? ` · ${e.location}` : ''}
+										</span>
 									</li>
 								{/each}
 							</ul>
@@ -62,14 +75,17 @@
 		<div class="dash-side">
 			<section class="card" aria-labelledby="h-notes">
 				<h2 id="h-notes" style="margin-top:0">Notifications</h2>
-				<p class="hint">{data.unread === 0 ? 'No unread notifications.' : `${data.unread} unread`}</p>
+				<p class="hint">
+					{data.unread === 0 ? 'No unread notifications.' : `${data.unread} unread`}
+				</p>
 				{#if data.latest.length === 0}
 					<p>Nothing yet.</p>
 				{:else}
 					<ul class="dash-notes">
 						{#each data.latest as n (n.id)}
 							<li>
-								<strong>{n.title}</strong> {#if !n.read}<span class="badge">Unread</span>{/if}
+								<strong>{n.title}</strong>
+								{#if !n.read}<span class="badge">Unread</span>{/if}
 								<span class="meta">{formatWhen(n.createdAt)} · From {n.sender}</span>
 								<span class="dash-excerpt">{excerpt(n.body)}</span>
 							</li>

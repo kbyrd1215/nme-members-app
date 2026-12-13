@@ -24,11 +24,32 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		firstName: a.firstName,
 		unread,
-		latest: inbox.items.map((i) => ({ id: i.id, title: i.title, body: i.body, sender: i.sender, read: i.read, createdAt: i.createdAt.toISOString() })),
+		latest: inbox.items.map((i) => ({
+			id: i.id,
+			title: i.title,
+			body: i.body,
+			sender: i.sender,
+			read: i.read,
+			createdAt: i.createdAt.toISOString()
+		})),
 		quote,
 		showSetup: setup,
 		showEvents: canSeeCalendar,
-		events: events.map((e) => ({ id: e.id, title: e.title, typeName: e.typeName, typeLabel: e.typeLabel, typeColor: e.typeColor, startsOn: e.startsOn, endsOn: e.endsOn, startTime: e.startTime, endTime: e.endTime, location: e.location, draft: e.draft, rsvpEnabled: e.rsvpEnabled, myRsvp: e.myRsvp })),
+		events: events.map((e) => ({
+			id: e.id,
+			title: e.title,
+			typeName: e.typeName,
+			typeLabel: e.typeLabel,
+			typeColor: e.typeColor,
+			startsOn: e.startsOn,
+			endsOn: e.endsOn,
+			startTime: e.startTime,
+			endTime: e.endTime,
+			location: e.location,
+			draft: e.draft,
+			rsvpEnabled: e.rsvpEnabled,
+			myRsvp: e.myRsvp
+		})),
 		shortcuts: shortcutsFor({ sections: a.sections, permissions: a.permissions })
 	};
 };

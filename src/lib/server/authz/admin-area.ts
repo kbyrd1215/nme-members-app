@@ -4,7 +4,10 @@ export const ADMIN_AREA_PERMISSIONS = [
 	'notification.send',
 	'quote.manage',
 	'event.manage',
-	'event.manage_types'
+	'event.manage_types',
+	'document.manage',
+	'minutes.manage',
+	'financial.manage'
 ] as const;
 
 export type AdminLanding =
@@ -12,7 +15,8 @@ export type AdminLanding =
 	| '/admin/notifications'
 	| '/admin/quotes'
 	| '/admin/events'
-	| '/admin/event-types';
+	| '/admin/event-types'
+	| '/admin/documents';
 
 /** Where /admin sends a person: the first screen they may use. */
 export function adminLanding(permissions: ReadonlySet<string>): AdminLanding {
@@ -20,5 +24,6 @@ export function adminLanding(permissions: ReadonlySet<string>): AdminLanding {
 	if (permissions.has('notification.send')) return '/admin/notifications';
 	if (permissions.has('quote.manage')) return '/admin/quotes';
 	if (permissions.has('event.manage')) return '/admin/events';
-	return '/admin/event-types';
+	if (permissions.has('event.manage_types')) return '/admin/event-types';
+	return '/admin/documents';
 }

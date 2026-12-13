@@ -43,10 +43,18 @@ export async function presignPut(
 	return signed.url;
 }
 
-export async function presignGet(key: string, expiresSeconds: number): Promise<string> {
+/** `overrides` set the response headers of the download (SP-6 confirmed R2 honours these): file name and content type. */
+export async function presignGet(
+	key: string,
+	expiresSeconds: number,
+	overrides: { contentDisposition?: string; contentType?: string } = {}
+): Promise<string> {
 	const { aws, base } = setup();
 	const url = new URL(`${base}/${encodeKey(key)}`);
 	url.searchParams.set('X-Amz-Expires', String(expiresSeconds));
+	if (overrides.contentDisposition)
+		url.searchParams.set('response-content-disposition', overrides.contentDisposition);
+	if (overrides.contentType) url.searchParams.set('response-content-type', overrides.contentType);
 	const signed = await aws.sign(new Request(url, { method: 'GET' }), { aws: { signQuery: true } });
 	return signed.url;
 }

@@ -18,8 +18,8 @@ describe('seed data', () => {
 		]);
 		expect(CLASSIFICATIONS.every((c) => c.isSystem)).toBe(true);
 	});
-	it('has the six roles, with 2FA required for the two administrator roles only', () => {
-		expect(ROLES).toHaveLength(6);
+	it('has the seven roles, with 2FA required for the two administrator roles only', () => {
+		expect(ROLES).toHaveLength(7);
 		expect(
 			ROLES.filter((r) => r.requires2fa)
 				.map((r) => r.key)
@@ -47,10 +47,14 @@ describe('seed data', () => {
 		expect(ua).not.toContain('access.configure');
 	});
 	it('lets the Content Editor send notifications and manage quotes (Phase 4)', () => {
-		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send', 'quote.manage']);
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual([
+			'notification.send',
+			'quote.manage',
+			'document.manage'
+		]);
 		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
 		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
-		expect(PERMISSIONS).toHaveLength(20);
+		expect(PERMISSIONS).toHaveLength(23);
 	});
 	it('gives the Event Manager the three event permissions and nobody else but the System Administrator (Phase 5)', () => {
 		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual([
@@ -61,6 +65,15 @@ describe('seed data', () => {
 		for (const [roleKey, keys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
 			if (roleKey !== 'event_manager') expect(keys.some((k) => k.startsWith('event.'))).toBe(false);
 		}
+	});
+	it('gives each document permission to one working role besides the System Administrator (Phase 6)', () => {
+		expect(DEFAULT_ROLE_PERMISSIONS.treasurer).toEqual(['financial.manage']);
+		expect(DEFAULT_ROLE_PERMISSIONS.board_secretary).toEqual(['minutes.manage']);
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).not.toContain('minutes.manage');
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).not.toContain('financial.manage');
+		expect(PERMISSIONS.map((p) => p.key)).toEqual(
+			expect.arrayContaining(['document.manage', 'minutes.manage', 'financial.manage'])
+		);
 	});
 	it('defines nine sections with unique keys', () => {
 		expect(SECTIONS).toHaveLength(9);
