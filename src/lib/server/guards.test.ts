@@ -136,6 +136,99 @@ describe('route guards', () => {
 		expect(visible).toContain('etc.event_type_id');
 	});
 
+	it('opens every member document page and download route only with the section for its kind, and downloads answer "not found" through the shared query (6b)', () => {
+		const expected: Record<string, [string, string]> = {
+			'documents/+page.server.ts': ['club_documents', 'requireSection(locals'],
+			'documents/[id]/download/+server.ts': ['club_documents', 'requireSection(event.locals'],
+			'board/minutes/+page.server.ts': ['board_minutes', 'requireSection(locals'],
+			'board/minutes/[id]/download/+server.ts': ['board_minutes', 'requireSection(event.locals'],
+			'board/financial-statements/+page.server.ts': [
+				'financial_statements',
+				'requireSection(locals'
+			],
+			'board/financial-statements/[id]/download/+server.ts': [
+				'financial_statements',
+				'requireSection(event.locals'
+			]
+		};
+		for (const [f, [section, call]] of Object.entries(expected)) {
+			const src = readFileSync(join(routes, f), 'utf8');
+			expect(src, f).toContain(`${call}, '${section}')`);
+			expect(src, f).not.toMatch(/formString\([^)]*'(memberId|member_id)'\)/);
+			if (f.endsWith('+server.ts')) {
+				expect(src, f).toContain('visibleDownload(');
+				expect(src, f).toContain("error(404, 'Not found')");
+				expect(src, f).toContain('no-store');
+			}
+		}
+		// Each download route offers only its own kinds.
+		expect(readFileSync(join(routes, 'documents/[id]/download/+server.ts'), 'utf8')).toContain(
+			"['bylaws', 'general']"
+		);
+		expect(readFileSync(join(routes, 'board/minutes/[id]/download/+server.ts'), 'utf8')).toContain(
+			"['minutes']"
+		);
+		expect(
+			readFileSync(join(routes, 'board/financial-statements/[id]/download/+server.ts'), 'utf8')
+		).toContain("['financial']");
+		// Restricted downloads are audited before the redirect is returned.
+		for (const f of [
+			'board/minutes/[id]/download/+server.ts',
+			'board/financial-statements/[id]/download/+server.ts'
+		]) {
+			const src = readFileSync(join(routes, f), 'utf8');
+			expect(src, f).toContain('auditDownload(');
+			expect(src.indexOf('auditDownload('), f).toBeLessThan(src.indexOf('new Response('));
+		}
+	});
+
+	it('reads documents for members only through documents/visible.ts, so drafts and limited documents cannot leak (6b)', () => {
+		const memberFiles = [
+			...walk(routes).filter(
+				(p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)
+			),
+			join(process.cwd(), 'src/lib/server/dashboard/service.ts')
+		];
+		const allowedService = new Set(
+			[
+				'board/minutes/[id]/download/+server.ts',
+				'board/financial-statements/[id]/download/+server.ts'
+			].map((f) => join(routes, f))
+		);
+		for (const f of memberFiles) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).not.toMatch(
+				/\b(document|documentVersion|documentClassification|documentUpload)\b[^\n]*identity-schema/
+			);
+			// Only the two audited download routes may touch the administration service, and only for the audit entry.
+			if (src.includes('documents/service')) {
+				expect(allowedService.has(f), f).toBe(true);
+				expect(src, f).toMatch(
+					/import \{ auditDownload \} from '#lib\/server\/documents\/service\.js'/
+				);
+			}
+		}
+		const visible = readFileSync(
+			join(process.cwd(), 'src/lib/server/documents/visible.ts'),
+			'utf8'
+		);
+		// Section for the kind, published only, and the classification rule for general documents.
+		expect(visible).toContain('viewer.sections.has(SECTION_FOR_KIND[k])');
+		expect(visible).toContain('isNotNull(document.publishedAt)');
+		expect(visible).toContain("document.kind <> 'general'");
+		expect(visible).toContain('dc.document_id = document.id');
+		expect(visible).toContain('m.id = ${viewer.memberId}');
+		// The pages use it, and it has no manager bypass.
+		expect(visible).not.toMatch(/\.manage|permissions/);
+		for (const f of [
+			'documents/+page.server.ts',
+			'board/minutes/+page.server.ts',
+			'board/financial-statements/+page.server.ts'
+		]) {
+			expect(readFileSync(join(routes, f), 'utf8'), f).toContain('documents/visible.js');
+		}
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

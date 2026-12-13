@@ -5,6 +5,22 @@ const access = (sections: string[], permissions: string[]) => ({
 	sections: new Set(sections),
 	permissions: new Set(permissions)
 });
+const SECTIONS = [
+	'directory',
+	'calendar',
+	'club_documents',
+	'board_minutes',
+	'financial_statements'
+];
+const ALL_PERMISSIONS = [
+	'member.view_admin',
+	'notification.send',
+	'quote.manage',
+	'event.manage',
+	'access.configure',
+	'audit.view',
+	'document.manage'
+];
 const labels = (a: ReturnType<typeof access>) => shortcutsFor(a).map((s) => s.label);
 
 describe('shortcutsFor', () => {
@@ -28,33 +44,25 @@ describe('shortcutsFor', () => {
 		expect(labels(access([], ['audit.view']))).toContain('Audit log');
 	});
 	it('shows every shortcut to someone with everything', () => {
-		const all = access(
-			['directory', 'calendar'],
-			[
-				'member.view_admin',
-				'notification.send',
-				'quote.manage',
-				'event.manage',
-				'access.configure',
-				'audit.view'
-			]
-		);
-		expect(shortcutsFor(all)).toHaveLength(11);
+		const all = access(SECTIONS, ALL_PERMISSIONS);
+		expect(shortcutsFor(all)).toHaveLength(15);
 	});
 	it('never lists a shortcut twice', () => {
-		const hrefs = shortcutsFor(
-			access(
-				['directory', 'calendar'],
-				[
-					'member.view_admin',
-					'notification.send',
-					'quote.manage',
-					'event.manage',
-					'access.configure',
-					'audit.view'
-				]
-			)
-		).map((s) => s.href);
+		const hrefs = shortcutsFor(access(SECTIONS, ALL_PERMISSIONS)).map((s) => s.href);
 		expect(new Set(hrefs).size).toBe(hrefs.length);
+	});
+	it('shows each document section only to people who hold it', () => {
+		expect(labels(access(['club_documents'], []))).toContain('Club documents');
+		expect(labels(access(['club_documents'], []))).not.toContain('Board meeting minutes');
+		expect(labels(access(['board_minutes'], []))).toContain('Board meeting minutes');
+		expect(labels(access(['financial_statements'], []))).toContain('Financial statements');
+		expect(labels(access([], []))).not.toContain('Club documents');
+	});
+	it('shows document administration to any one of the three manage permissions, and to nobody else', () => {
+		for (const p of ['document.manage', 'minutes.manage', 'financial.manage'])
+			expect(labels(access([], [p]))).toContain('Document administration');
+		expect(labels(access(['club_documents'], ['event.manage']))).not.toContain(
+			'Document administration'
+		);
 	});
 });

@@ -5,24 +5,37 @@ export type ShortcutHref =
 	| '/notifications'
 	| '/account/security'
 	| '/calendar'
+	| '/documents'
+	| '/board/minutes'
+	| '/board/financial-statements'
 	| '/directory'
 	| '/admin/members'
 	| '/admin/notifications'
 	| '/admin/quotes'
 	| '/admin/events'
+	| '/admin/documents'
 	| '/admin/classifications'
 	| '/admin/audit';
 
 export type Shortcut = { label: string; href: ShortcutHref };
 export type Access = { sections: ReadonlySet<string>; permissions: ReadonlySet<string> };
 
-type Entry = Shortcut & { needs: { section?: string; permission?: string } | null };
+type Entry = Shortcut & {
+	needs: { section?: string; permission?: string; anyPermission?: readonly string[] } | null;
+};
 
 const ENTRIES: readonly Entry[] = [
 	{ label: 'My profile', href: '/profile', needs: null },
 	{ label: 'Notifications', href: '/notifications', needs: null },
 	{ label: 'Account security', href: '/account/security', needs: null },
 	{ label: 'Calendar', href: '/calendar', needs: { section: 'calendar' } },
+	{ label: 'Club documents', href: '/documents', needs: { section: 'club_documents' } },
+	{ label: 'Board meeting minutes', href: '/board/minutes', needs: { section: 'board_minutes' } },
+	{
+		label: 'Financial statements',
+		href: '/board/financial-statements',
+		needs: { section: 'financial_statements' }
+	},
 	{ label: 'Member directory', href: '/directory', needs: { section: 'directory' } },
 	{
 		label: 'Members (administration)',
@@ -37,6 +50,11 @@ const ENTRIES: readonly Entry[] = [
 	{ label: 'Manage quotes', href: '/admin/quotes', needs: { permission: 'quote.manage' } },
 	{ label: 'Event administration', href: '/admin/events', needs: { permission: 'event.manage' } },
 	{
+		label: 'Document administration',
+		href: '/admin/documents',
+		needs: { anyPermission: ['document.manage', 'minutes.manage', 'financial.manage'] }
+	},
+	{
 		label: 'Access settings',
 		href: '/admin/classifications',
 		needs: { permission: 'access.configure' }
@@ -48,6 +66,7 @@ export function shortcutsFor(access: Access): Shortcut[] {
 	return ENTRIES.filter((e) => {
 		if (!e.needs) return true;
 		if (e.needs.section) return access.sections.has(e.needs.section);
+		if (e.needs.anyPermission) return e.needs.anyPermission.some((k) => access.permissions.has(k));
 		return e.needs.permission ? access.permissions.has(e.needs.permission) : false;
 	}).map(({ label, href }) => ({ label, href }));
 }
