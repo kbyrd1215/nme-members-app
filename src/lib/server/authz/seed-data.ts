@@ -121,6 +121,12 @@ export const PERMISSIONS = [
 			'Add, edit, retire and restore event types, and choose which classifications see each type'
 	},
 	{
+		key: 'race.manage',
+		description:
+			'Edit or delete any race, add, edit and remove any member’s race entry, and remove any race photograph'
+	},
+	{ key: 'race.manage_types', description: 'Add, edit, retire and restore race types' },
+	{
 		key: 'document.manage',
 		description: 'Upload, replace, edit, publish and delete the bylaws and general club documents'
 	},
@@ -174,7 +180,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 	content_editor: ['notification.send', 'quote.manage', 'document.manage'],
 	treasurer: ['financial.manage'],
 	board_secretary: ['minutes.manage'],
-	event_manager: ['event.manage', 'event.delete', 'event.manage_types']
+	event_manager: [
+		'event.manage',
+		'event.delete',
+		'event.manage_types',
+		'race.manage',
+		'race.manage_types'
+	]
 };
 
 export const LOCKED_ROLE_KEY = 'system_administrator';

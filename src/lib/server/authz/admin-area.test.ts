@@ -9,6 +9,7 @@ describe('admin area', () => {
 			'quote.manage',
 			'event.manage',
 			'event.manage_types',
+			'race.manage_types',
 			'document.manage',
 			'minutes.manage',
 			'financial.manage'
@@ -21,9 +22,13 @@ describe('admin area', () => {
 		);
 		expect(adminLanding(new Set(['quote.manage', 'event.manage']))).toBe('/admin/quotes');
 		expect(adminLanding(new Set(['event.manage', 'event.manage_types']))).toBe('/admin/events');
-		expect(adminLanding(new Set(['event.manage_types', 'document.manage']))).toBe(
-			'/admin/event-types'
+		expect(
+			adminLanding(new Set(['event.manage_types', 'race.manage_types', 'document.manage']))
+		).toBe('/admin/event-types');
+		expect(adminLanding(new Set(['race.manage_types', 'document.manage']))).toBe(
+			'/admin/race-types'
 		);
+		expect(adminLanding(new Set(['race.manage']))).not.toBe('/admin/race-types');
 		expect(adminLanding(new Set(['minutes.manage']))).toBe('/admin/documents');
 		expect(adminLanding(new Set(['financial.manage']))).toBe('/admin/documents');
 	});

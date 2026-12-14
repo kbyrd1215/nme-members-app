@@ -1,10 +1,11 @@
-// Inserts the classifications, roles, permissions and starter event types that are missing. Safe to run any time. npm run db:seed
+// Inserts the classifications, roles, permissions and starter event and race types that are missing. Safe to run any time. npm run db:seed
 import 'dotenv/config';
 import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from 'ws';
 import { seedAuthz } from '../src/lib/server/authz/seed.js';
 import { seedEventTypes } from '../src/lib/server/events/seed.js';
+import { seedRaceTypes } from '../src/lib/server/races/seed.js';
 
 neonConfig.webSocketConstructor = ws;
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
@@ -15,6 +16,7 @@ try {
 	const db = drizzle(pool);
 	await seedAuthz(db);
 	await seedEventTypes(db);
+	await seedRaceTypes(db);
 	console.log('Seed data is in place.');
 } finally {
 	await pool.end();

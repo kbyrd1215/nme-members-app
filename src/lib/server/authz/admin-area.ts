@@ -5,6 +5,7 @@ export const ADMIN_AREA_PERMISSIONS = [
 	'quote.manage',
 	'event.manage',
 	'event.manage_types',
+	'race.manage_types',
 	'document.manage',
 	'minutes.manage',
 	'financial.manage'
@@ -16,6 +17,7 @@ export type AdminLanding =
 	| '/admin/quotes'
 	| '/admin/events'
 	| '/admin/event-types'
+	| '/admin/race-types'
 	| '/admin/documents';
 
 /** Where /admin sends a person: the first screen they may use. */
@@ -25,5 +27,6 @@ export function adminLanding(permissions: ReadonlySet<string>): AdminLanding {
 	if (permissions.has('quote.manage')) return '/admin/quotes';
 	if (permissions.has('event.manage')) return '/admin/events';
 	if (permissions.has('event.manage_types')) return '/admin/event-types';
+	if (permissions.has('race.manage_types')) return '/admin/race-types';
 	return '/admin/documents';
 }

@@ -229,6 +229,28 @@ describe('route guards', () => {
 		}
 	});
 
+	it('opens every race type page and action only with race.manage_types, and no race type page is reachable by members (7a)', () => {
+		const expected: Record<string, number> = {
+			'admin/race-types/+page.server.ts': 1,
+			'admin/race-types/[id]/+page.server.ts': 3
+		};
+		for (const [f, actionCount] of Object.entries(expected)) {
+			const src = readFileSync(join(routes, f), 'utf8');
+			expect(src, f).toContain("requirePermission(locals, 'race.manage_types')");
+			expect((src.match(/^\t\w+: guard\('race\.manage_types',/gm) ?? []).length, f).toBe(
+				actionCount
+			);
+			expect((src.match(/guard\(/g) ?? []).length, f).toBe(actionCount);
+		}
+		// Members never see race type administration code outside the admin routes, and the seed data holds the permission.
+		const seed = readFileSync(join(process.cwd(), 'src/lib/server/authz/seed-data.ts'), 'utf8');
+		expect(seed).toContain("key: 'race.manage_types'");
+		const nonAdmin = walk(routes).filter(
+			(p) => !p.includes(join(routes, 'admin')) && /\.(ts|svelte)$/.test(p)
+		);
+		for (const f of nonAdmin) expect(readFileSync(f, 'utf8'), f).not.toContain('races/service');
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

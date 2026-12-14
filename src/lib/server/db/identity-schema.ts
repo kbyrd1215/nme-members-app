@@ -434,3 +434,19 @@ export const documentUpload = pgTable('document_upload', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
 });
+
+// ---- Phase 7: races, race history and race photographs.
+
+/** Road, Trail, ... A race type is retired, never deleted. Not limited by classification: every member sees every race. */
+export const raceType = pgTable('race_type', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	/** Code name for the seeded types; generated for types an administrator adds. */
+	key: text('key').notNull().unique(),
+	name: text('name').notNull(),
+	shortLabel: text('short_label').notNull().unique(),
+	/** A key from the fixed colour palette (the same one the event types use). */
+	color: text('color').notNull(),
+	sortOrder: integer('sort_order').notNull().default(0),
+	retiredAt: timestamp('retired_at', { withTimezone: true }),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});

@@ -71,6 +71,13 @@
       "when": 1797088984954,
       "tag": "0009_burly_liz_osborn",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797270125277,
+      "tag": "0010_foamy_jazinda",
+      "breakpoints": true
     }
   ]
 }

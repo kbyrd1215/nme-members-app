@@ -54,16 +54,19 @@ describe('seed data', () => {
 		]);
 		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
 		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
-		expect(PERMISSIONS).toHaveLength(23);
+		expect(PERMISSIONS).toHaveLength(25);
 	});
-	it('gives the Event Manager the three event permissions and nobody else but the System Administrator (Phase 5)', () => {
+	it('gives the Event Manager the three event permissions and the two race permissions, and nobody else but the System Administrator (Phases 5 and 7)', () => {
 		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual([
 			'event.manage',
 			'event.delete',
-			'event.manage_types'
+			'event.manage_types',
+			'race.manage',
+			'race.manage_types'
 		]);
 		for (const [roleKey, keys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
-			if (roleKey !== 'event_manager') expect(keys.some((k) => k.startsWith('event.'))).toBe(false);
+			if (roleKey !== 'event_manager')
+				expect(keys.some((k) => k.startsWith('event.') || k.startsWith('race.'))).toBe(false);
 		}
 	});
 	it('gives each document permission to one working role besides the System Administrator (Phase 6)', () => {
