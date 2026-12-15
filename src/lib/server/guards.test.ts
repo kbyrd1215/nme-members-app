@@ -248,7 +248,47 @@ describe('route guards', () => {
 		const nonAdmin = walk(routes).filter(
 			(p) => !p.includes(join(routes, 'admin')) && /\.(ts|svelte)$/.test(p)
 		);
-		for (const f of nonAdmin) expect(readFileSync(f, 'utf8'), f).not.toContain('races/service');
+		for (const f of nonAdmin)
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(
+				/createRaceType|editRaceType|setRaceTypeRetired/
+			);
+	});
+
+	it('guards every race page by the Races section, takes the member from the session, and keeps manager actions behind race.manage (7b)', () => {
+		const pages = walk(join(routes, 'races')).filter((p) => p.endsWith('+page.server.ts'));
+		expect(pages.length).toBeGreaterThanOrEqual(5);
+		for (const f of pages) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toContain('requireSection(');
+			expect(src, f).toContain("'races'");
+		}
+		// The manager-only pages and actions check race.manage first.
+		const entry = readFileSync(
+			join(routes, 'races/[id]/entries/[memberId]/+page.server.ts'),
+			'utf8'
+		);
+		expect(entry).toContain("requirePermission(locals, 'race.manage')");
+		expect(entry).toContain("requirePermission(event.locals, 'race.manage')");
+		const detail = readFileSync(join(routes, 'races/[id]/+page.server.ts'), 'utf8');
+		expect(detail).toMatch(
+			/addMember: async[\s\S]*?requirePermission\(event\.locals, 'race\.manage'\)/
+		);
+		// A member's own entry always uses the signed-in member's id.
+		expect(detail).toMatch(/saveEntry\(getDb\(\), actor, event\.params\.id, a\.memberId, values\)/);
+		expect(detail).toMatch(/removeEntry\(getDb\(\), actor, event\.params\.id, a\.memberId\)/);
+	});
+
+	it('reads race tables for member pages only through races/visible and races/service (7b)', () => {
+		const allowed = ['races/visible.ts', 'races/service.ts', 'db/identity-schema.ts'];
+		const lib = join(process.cwd(), 'src/lib/server');
+		for (const f of walk(lib).filter((p) => /\.ts$/.test(p) && !/\.test\.ts$/.test(p))) {
+			const norm = f.replace(/\\/g, '/');
+			if (allowed.some((a) => norm.endsWith(a)) || norm.includes('db/migrations')) continue;
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(/\braceEntry\b|\.from\(race\)/);
+		}
+		for (const f of walk(routes).filter((p) => /\.(ts|svelte)$/.test(p))) {
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(/\braceEntry\b/);
+		}
 	});
 
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {

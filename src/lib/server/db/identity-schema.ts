@@ -450,3 +450,55 @@ export const raceType = pgTable('race_type', {
 	retiredAt: timestamp('retired_at', { withTimezone: true }),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
+
+/** One real race. Members join it with an entry (race_entry). Upcoming or Completed comes from the first day, never from a column. */
+export const race = pgTable(
+	'race',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		name: text('name').notNull(),
+		raceTypeId: uuid('race_type_id')
+			.notNull()
+			.references(() => raceType.id),
+		startsOn: date('starts_on').notNull(),
+		endsOn: date('ends_on'),
+		location: text('location'),
+		websiteUrl: text('website_url'),
+		createdBy: uuid('created_by')
+			.notNull()
+			.references(() => member.id),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('race_starts_on_idx').on(t.startsOn),
+		index('race_type_idx').on(t.raceTypeId),
+		index('race_name_lower_idx').on(sql`lower(${t.name})`)
+	]
+);
+
+/** A member's own record for a race: what they plan to run, then their result. One per member per race. */
+export const raceEntry = pgTable(
+	'race_entry',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		raceId: uuid('race_id')
+			.notNull()
+			.references(() => race.id, { onDelete: 'cascade' }),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id),
+		distance: text('distance'),
+		finishSeconds: integer('finish_seconds'),
+		result: text('result'),
+		comments: text('comments'),
+		/** Null when the member added themselves; otherwise the manager who added or last changed the entry for them. */
+		addedBy: uuid('added_by').references(() => member.id),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('race_entry_race_member_idx').on(t.raceId, t.memberId),
+		index('race_entry_member_idx').on(t.memberId)
+	]
+);

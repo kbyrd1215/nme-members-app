@@ -9,6 +9,7 @@ export const PALETTE = [
 	{ key: 'blue', label: 'Blue', bg: '#1F5FA8', fg: '#FFFFFF' },
 	{ key: 'purple', label: 'Purple', bg: '#6B3FA0', fg: '#FFFFFF' },
 	{ key: 'orange', label: 'Orange', bg: '#A8480F', fg: '#FFFFFF' }
+	// { key: 'brown', label: 'Brown', bg: '#574326', fg: '#FFFFFF' }
 ] as const;
 export const PALETTE_KEYS: readonly string[] = PALETTE.map((p) => p.key);
 

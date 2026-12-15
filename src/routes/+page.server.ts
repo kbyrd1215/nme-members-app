@@ -6,6 +6,7 @@ import { getDb } from '#lib/server/db/client.js';
 import { dismissSetupPrompt, showSetupPrompt } from '#lib/server/dashboard/service.js';
 import { listForMember, unreadCount } from '#lib/server/notifications/service.js';
 import { eventViewer, upcomingEvents } from '#lib/server/events/visible.js';
+import { raceViewer, upcomingRaces } from '#lib/server/races/visible.js';
 import { randomActiveQuote } from '#lib/server/quotes/service.js';
 
 // The member dashboard (REQ-DASH-001 to 006). Everything here is the signed-in member's own data or content every member may see.
@@ -14,12 +15,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const db = getDb();
 	const viewer = { memberId: a.memberId, isAdmin: a.permissions.has('member.view_admin') };
 	const canSeeCalendar = a.sections.has('calendar');
-	const [inbox, unread, quote, setup, events] = await Promise.all([
+	const canSeeRaces = a.sections.has('races');
+	const [inbox, unread, quote, setup, events, races] = await Promise.all([
 		listForMember(db, viewer, { filter: 'all', page: 1, pageSize: 2 }),
 		unreadCount(db, a.memberId),
 		randomActiveQuote(db),
 		showSetupPrompt(db, a.memberId),
-		canSeeCalendar ? upcomingEvents(db, eventViewer(a), 3) : Promise.resolve([])
+		canSeeCalendar ? upcomingEvents(db, eventViewer(a), 3) : Promise.resolve([]),
+		canSeeRaces ? upcomingRaces(db, raceViewer(a), 3) : Promise.resolve([])
 	]);
 	return {
 		firstName: a.firstName,
@@ -49,6 +52,18 @@ export const load: PageServerLoad = async ({ locals }) => {
 			draft: e.draft,
 			rsvpEnabled: e.rsvpEnabled,
 			myRsvp: e.myRsvp
+		})),
+		showRaces: canSeeRaces,
+		races: races.map((r) => ({
+			id: r.id,
+			name: r.name,
+			typeName: r.typeName,
+			typeLabel: r.typeLabel,
+			typeColor: r.typeColor,
+			startsOn: r.startsOn,
+			endsOn: r.endsOn,
+			location: r.location,
+			mine: r.mine
 		})),
 		shortcuts: shortcutsFor({ sections: a.sections, permissions: a.permissions })
 	};

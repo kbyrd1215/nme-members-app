@@ -5,6 +5,8 @@ export type ShortcutHref =
 	| '/notifications'
 	| '/account/security'
 	| '/calendar'
+	| '/races'
+	| '/races/history'
 	| '/documents'
 	| '/board/minutes'
 	| '/board/financial-statements'
@@ -29,6 +31,8 @@ const ENTRIES: readonly Entry[] = [
 	{ label: 'Notifications', href: '/notifications', needs: null },
 	{ label: 'Account security', href: '/account/security', needs: null },
 	{ label: 'Calendar', href: '/calendar', needs: { section: 'calendar' } },
+	{ label: 'Races', href: '/races', needs: { section: 'races' } },
+	{ label: 'My race history', href: '/races/history', needs: { section: 'races' } },
 	{ label: 'Club documents', href: '/documents', needs: { section: 'club_documents' } },
 	{ label: 'Board meeting minutes', href: '/board/minutes', needs: { section: 'board_minutes' } },
 	{

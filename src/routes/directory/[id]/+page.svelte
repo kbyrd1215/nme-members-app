@@ -55,6 +55,16 @@
 	{:else}
 		<p class="hint">This member has not shared contact details.</p>
 	{/if}
+	{#if data.raceHistory !== null}
+		<form method="get" action={resolve('/races')}>
+			<input type="hidden" name="view" value="completed" /><input
+				type="hidden"
+				name="member"
+				value={data.memberId}
+			/>
+			<button class="btn secondary" type="submit">Race history ({data.raceHistory})</button>
+		</form>
+	{/if}
 	{#if c.self}<p>
 			<a class="btn secondary" href={resolve('/profile')}>This is you. Open your profile</a>
 		</p>{/if}

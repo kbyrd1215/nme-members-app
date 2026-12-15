@@ -10,7 +10,8 @@ const SECTIONS = [
 	'calendar',
 	'club_documents',
 	'board_minutes',
-	'financial_statements'
+	'financial_statements',
+	'races'
 ];
 const ALL_PERMISSIONS = [
 	'member.view_admin',
@@ -45,7 +46,7 @@ describe('shortcutsFor', () => {
 	});
 	it('shows every shortcut to someone with everything', () => {
 		const all = access(SECTIONS, ALL_PERMISSIONS);
-		expect(shortcutsFor(all)).toHaveLength(15);
+		expect(shortcutsFor(all)).toHaveLength(17);
 	});
 	it('never lists a shortcut twice', () => {
 		const hrefs = shortcutsFor(access(SECTIONS, ALL_PERMISSIONS)).map((s) => s.href);
@@ -64,5 +65,14 @@ describe('shortcutsFor', () => {
 		expect(labels(access(['club_documents'], ['event.manage']))).not.toContain(
 			'Document administration'
 		);
+	});
+});
+
+describe('race shortcuts', () => {
+	it('shows Races and My race history only with the Races section', () => {
+		expect(labels(access(['races'], []))).toEqual(
+			expect.arrayContaining(['Races', 'My race history'])
+		);
+		expect(labels(access(['calendar'], []))).not.toContain('Races');
 	});
 });

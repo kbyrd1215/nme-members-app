@@ -18,8 +18,8 @@
 <main class="page wide">
 	<h1>Welcome, {data.firstName}</h1>
 
-	<div class={data.showSetup || data.showEvents ? 'dash' : 'dash dash-single'}>
-		{#if data.showSetup || data.showEvents}
+	<div class={data.showSetup || data.showEvents || data.showRaces ? 'dash' : 'dash dash-single'}>
+		{#if data.showSetup || data.showEvents || data.showRaces}
 			<div class="dash-main">
 				{#if data.showSetup}<section class="card" aria-labelledby="h-setup">
 						<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
@@ -67,6 +67,29 @@
 							</ul>
 						{/if}
 						<p><a href={resolve('/calendar')}>Open the calendar</a></p>
+					</section>
+				{/if}
+
+				{#if data.showRaces}
+					<section class="card" aria-labelledby="h-races">
+						<h2 id="h-races" style="margin-top:0">Upcoming member signed-up races</h2>
+						{#if data.races.length === 0}
+							<p>No upcoming races.</p>
+						{:else}
+							<ul class="dash-notes">
+								{#each data.races as r (r.id)}
+									<li>
+										<TypePill label={r.typeLabel} color={r.typeColor} name={r.typeName} />
+										<a href={resolve('/races/[id]', { id: r.id })}>{r.name}</a>
+										{#if r.mine}<span class="meta">You’re entered</span>{/if}
+										<span class="meta">
+											{formatDateRange(r)}{r.location ? ` · ${r.location}` : ''}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						<p><a href={resolve('/races')}>All races</a></p>
 					</section>
 				{/if}
 			</div>
