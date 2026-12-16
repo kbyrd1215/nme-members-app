@@ -22,7 +22,8 @@
 		<label for="used">
 			Storage used: {formatSize(data.used.bytes)} in {data.used.files} file{data.used.files === 1
 				? ''
-				: 's'} (free allowance 10 GB)
+				: 's'} and {data.used.photos} photograph{data.used.photos === 1 ? '' : 's'} (free allowance 10
+			GB)
 		</label><br />
 		<progress id="used" max={GB * 10} value={data.used.bytes}></progress>
 	</div>

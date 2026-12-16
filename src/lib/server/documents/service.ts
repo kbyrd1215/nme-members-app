@@ -23,7 +23,8 @@ import {
 	documentClassification,
 	documentUpload,
 	documentVersion,
-	member
+	member,
+	racePhoto
 } from '../db/identity-schema.js';
 import { writeAudit } from '../audit.js';
 import { DomainError } from '../members/errors.js';
@@ -355,14 +356,27 @@ export async function listDocumentsAdmin(db: Db, kinds: readonly DocKind[], f: A
 	return { rows, total, page, pages };
 }
 
-export async function storageUsed(db: Db): Promise<{ bytes: number; files: number }> {
+/** Stored bytes: document files plus race photographs (viewing copy and thumbnail). Table names are written out on purpose. */
+export async function storageUsed(
+	db: Db
+): Promise<{ bytes: number; files: number; photos: number }> {
 	const [r] = await db
 		.select({
 			bytes: sql<number>`coalesce(sum(${documentVersion.sizeBytes}), 0)::bigint`,
 			files: count()
 		})
 		.from(documentVersion);
-	return { bytes: Number(r?.bytes ?? 0), files: r?.files ?? 0 };
+	const [p] = await db
+		.select({
+			bytes: sql<number>`coalesce(sum(view_bytes + thumb_bytes), 0)::bigint`,
+			photos: sql<number>`count(*)::int`
+		})
+		.from(racePhoto);
+	return {
+		bytes: Number(r?.bytes ?? 0) + Number(p?.bytes ?? 0),
+		files: r?.files ?? 0,
+		photos: Number(p?.photos ?? 0)
+	};
 }
 
 /** One document with its versions, or null when it does not exist or is a kind the caller may not manage. */

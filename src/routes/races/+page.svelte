@@ -127,7 +127,7 @@
 						scope="col"
 					>
 						Entered
-					</th>
+					</th>{#if completed}<th scope="col">Photos</th>{/if}
 					{#if f.memberId}<th scope="col">Their entry</th>{/if}
 				</tr>
 			</thead>
@@ -143,6 +143,7 @@
 						<td>{formatDateRange(r)}</td>
 						<td>{r.location ?? ''}</td>
 						<td>{r.entries}</td>
+						{#if completed}<td>{r.photos}</td>{/if}
 						{#if f.memberId}
 							<td>
 								{[

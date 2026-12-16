@@ -502,3 +502,41 @@ export const raceEntry = pgTable(
 		index('race_entry_member_idx').on(t.memberId)
 	]
 );
+
+/** One photograph on a completed race: a viewing copy and a thumbnail, both private objects in the bucket. */
+export const racePhoto = pgTable(
+	'race_photo',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		raceId: uuid('race_id')
+			.notNull()
+			.references(() => race.id, { onDelete: 'cascade' }),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id),
+		viewKey: text('view_key').notNull().unique(),
+		thumbKey: text('thumb_key').notNull().unique(),
+		viewBytes: integer('view_bytes').notNull(),
+		thumbBytes: integer('thumb_bytes').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('race_photo_race_idx').on(t.raceId, t.createdAt),
+		index('race_photo_member_idx').on(t.memberId, t.raceId)
+	]
+);
+
+/** An upload in progress: two pending objects the browser may fill until expires_at. Confirmed or expired tickets are deleted. */
+export const racePhotoUpload = pgTable('race_photo_upload', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	memberId: uuid('member_id')
+		.notNull()
+		.references(() => member.id, { onDelete: 'cascade' }),
+	raceId: uuid('race_id')
+		.notNull()
+		.references(() => race.id, { onDelete: 'cascade' }),
+	viewKey: text('view_key').notNull().unique(),
+	thumbKey: text('thumb_key').notNull().unique(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+});

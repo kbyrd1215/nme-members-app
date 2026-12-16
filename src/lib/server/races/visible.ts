@@ -4,7 +4,7 @@
 // Every member who holds the Races section (checked by the page) sees every race and every entry (REQ-RACE-014); there is
 // no draft state. What this module owns is the display rule: names always go through displayName(), so an anonymized member
 // stays anonymous, and deactivated members still appear under their name because history is kept.
-// Nothing outside this file and races/service.ts may query the race tables.
+// Photographs (7c) are read here too. Nothing outside this file, races/service.ts and races/photos.ts may query the race tables.
 import {
 	and,
 	asc,
@@ -21,10 +21,13 @@ import {
 	type SQL
 } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { member, race, raceEntry, raceType } from '../db/identity-schema.js';
+import { member, race, raceEntry, racePhoto, raceType } from '../db/identity-schema.js';
 import { displayName } from '../members/display.js';
 import { escapeLike } from '../profiles/directory-rules.js';
-import { clubToday } from '../../events/dates.js';
+import { VIEW_LIFETIME_SECONDS } from '../profiles/photo-rules.js';
+import { presignGet, storageConfigured } from '../storage/r2.js';
+import { clubToday, formatDateLong } from '../../events/dates.js';
+import { GALLERY_PAGE_SIZE } from '../../races/photos.js';
 import { RACE_PAGE_SIZE, isInProgress } from '../../races/rules.js';
 import { isUuid, similarRaces, type RaceLike } from './rules.js';
 
@@ -43,6 +46,7 @@ const who = (v: RaceViewer) => ({ memberId: v.memberId, isAdmin: v.isAdmin });
 
 // Table names are written out in the sub-queries on purpose (the Phase 6 lesson): the outer "race" table is always in scope.
 const entryCount = sql<number>`(select count(*) from race_entry e where e.race_id = race.id)::int`;
+const photoCount = sql<number>`(select count(*) from race_photo p0 where p0.race_id = race.id)::int`;
 const enteredBy = (memberId: string) =>
 	sql<boolean>`exists (select 1 from race_entry e3 where e3.race_id = race.id and e3.member_id = ${memberId})`;
 
@@ -102,6 +106,7 @@ export async function listRaces(
 			.select({
 				...listColumns,
 				entries: entryCount,
+				photos: photoCount,
 				mine: enteredBy(viewer.memberId),
 				theirDistance: sql<
 					string | null
@@ -137,6 +142,7 @@ export async function listRaces(
 			endsOn: r.endsOn,
 			location: r.location,
 			entries: Number(r.entries),
+			photos: Number(r.photos),
 			mine: Boolean(r.mine),
 			inProgress: isInProgress(r, today),
 			theirDistance: r.theirDistance,
@@ -353,4 +359,122 @@ export async function memberPicker(db: Db, viewer: RaceViewer, excludeIds: reado
 			id: m.id,
 			name: displayName(m, who(viewer)) + (m.status === 'active' ? '' : ' (deactivated)')
 		}));
+}
+
+// ============================================================ photographs (Phase 7c)
+async function signed(key: string): Promise<string | null> {
+	if (!storageConfigured()) return null;
+	try {
+		return await presignGet(key, VIEW_LIFETIME_SECONDS);
+	} catch {
+		return null;
+	}
+}
+
+/** The day a picture was added, in club (Central) time, written out. */
+const centralDay = (d: Date): string =>
+	formatDateLong(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(d));
+
+export type PhotoThumb = {
+	id: string;
+	thumbUrl: string | null;
+	byName: string;
+	on: string;
+	mine: boolean;
+};
+
+/** One page of the race's album, newest first, with signed thumbnail addresses (one hour, local arithmetic, no request to storage). */
+export async function listPhotos(db: Db, viewer: RaceViewer, raceId: string, page: number) {
+	if (!isUuid(raceId))
+		return { total: 0, pages: 1, page: 1, mineCount: 0, items: [] as PhotoThumb[] };
+	const [[t], [mine]] = await Promise.all([
+		db.select({ n: count() }).from(racePhoto).where(eq(racePhoto.raceId, raceId)),
+		db
+			.select({ n: count() })
+			.from(racePhoto)
+			.where(and(eq(racePhoto.raceId, raceId), eq(racePhoto.memberId, viewer.memberId)))
+	]);
+	const total = t?.n ?? 0;
+	const pages = Math.max(1, Math.ceil(total / GALLERY_PAGE_SIZE));
+	const p = Math.min(Math.max(1, page), pages);
+	const rows = await db
+		.select({
+			id: racePhoto.id,
+			memberId: racePhoto.memberId,
+			thumbKey: racePhoto.thumbKey,
+			createdAt: racePhoto.createdAt,
+			firstName: member.firstName,
+			lastName: member.lastName,
+			anonymizedAt: member.anonymizedAt
+		})
+		.from(racePhoto)
+		.innerJoin(member, eq(member.id, racePhoto.memberId))
+		.where(eq(racePhoto.raceId, raceId))
+		.orderBy(desc(racePhoto.createdAt), desc(racePhoto.id))
+		.limit(GALLERY_PAGE_SIZE)
+		.offset((p - 1) * GALLERY_PAGE_SIZE);
+	const items: PhotoThumb[] = await Promise.all(
+		rows.map(async (r) => ({
+			id: r.id,
+			thumbUrl: await signed(r.thumbKey),
+			byName: displayName(
+				{
+					id: r.memberId,
+					firstName: r.firstName,
+					lastName: r.lastName,
+					anonymizedAt: r.anonymizedAt
+				},
+				who(viewer)
+			),
+			on: centralDay(r.createdAt),
+			mine: r.memberId === viewer.memberId
+		}))
+	);
+	return { total, pages, page: p, mineCount: mine?.n ?? 0, items };
+}
+
+/** One photograph with its neighbours in the album. Previous is the newer picture, Next the older one. */
+export async function getPhoto(db: Db, viewer: RaceViewer, raceId: string, photoId: string) {
+	if (!isUuid(raceId) || !isUuid(photoId)) return null;
+	const ids = await db
+		.select({ id: racePhoto.id })
+		.from(racePhoto)
+		.where(eq(racePhoto.raceId, raceId))
+		.orderBy(desc(racePhoto.createdAt), desc(racePhoto.id));
+	const at = ids.findIndex((x) => x.id === photoId);
+	if (at < 0) return null;
+	const [p] = await db
+		.select({
+			id: racePhoto.id,
+			memberId: racePhoto.memberId,
+			viewKey: racePhoto.viewKey,
+			createdAt: racePhoto.createdAt,
+			firstName: member.firstName,
+			lastName: member.lastName,
+			anonymizedAt: member.anonymizedAt
+		})
+		.from(racePhoto)
+		.innerJoin(member, eq(member.id, racePhoto.memberId))
+		.where(and(eq(racePhoto.id, photoId), eq(racePhoto.raceId, raceId)))
+		.limit(1);
+	if (!p) return null;
+	return {
+		id: p.id,
+		url: await signed(p.viewKey),
+		byName: displayName(
+			{
+				id: p.memberId,
+				firstName: p.firstName,
+				lastName: p.lastName,
+				anonymizedAt: p.anonymizedAt
+			},
+			who(viewer)
+		),
+		on: centralDay(p.createdAt),
+		mine: p.memberId === viewer.memberId,
+		position: at + 1,
+		total: ids.length,
+		previousId: at > 0 ? (ids[at - 1]?.id ?? null) : null,
+		nextId: at < ids.length - 1 ? (ids[at + 1]?.id ?? null) : null
+	};
 }

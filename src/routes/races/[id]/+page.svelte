@@ -3,6 +3,7 @@
 	import { formatDateRange } from '#lib/events/dates.js';
 	import { emptyEntryForm, formatFinish } from '#lib/races/rules.js';
 	import EntryFields from '#lib/ui/EntryFields.svelte';
+	import PhotoUploader from '#lib/ui/PhotoUploader.svelte';
 	import TypePill from '#lib/ui/TypePill.svelte';
 	import '#lib/ui/events.css';
 	import '#lib/ui/races.css';
@@ -114,6 +115,58 @@
 			</table>
 		{/if}
 	</section>
+
+	{#if data.started && data.album}
+		<section aria-labelledby="h-photos">
+			<h2 id="h-photos">Photographs ({data.album.total})</h2>
+			{#if data.album.items.length === 0}
+				<p>No photographs yet.</p>
+			{:else}
+				<ul class="photo-grid">
+					{#each data.album.items as ph (ph.id)}
+						<li>
+							<a href={resolve('/races/[id]/photos/[photoId]', { id: r.id, photoId: ph.id })}>
+								{#if ph.thumbUrl}
+									<img
+										src={ph.thumbUrl}
+										alt=""
+										width="200"
+										height="200"
+										loading="lazy"
+										referrerpolicy="no-referrer"
+									/>
+								{:else}
+									<span class="none">Photo</span>
+								{/if}
+								<span class="visually-hidden">Photograph by {ph.byName}, {ph.on}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				{#if data.album.pages > 1}
+					<form method="get" class="pager" aria-label="Photograph pages">
+						{#if data.album.page > 1}<button
+								class="btn secondary"
+								type="submit"
+								name="photos"
+								value={data.album.page - 1}
+							>
+								Newer photographs
+							</button>{/if}
+						{#if data.album.page < data.album.pages}<button
+								class="btn secondary"
+								type="submit"
+								name="photos"
+								value={data.album.page + 1}
+							>
+								Older photographs
+							</button>{/if}
+					</form>
+				{/if}
+			{/if}
+		</section>
+		<PhotoUploader raceId={r.id} left={data.photosLeft} enabled={data.photosEnabled} />
+	{/if}
 
 	{#if data.canManage}
 		<section class="card" aria-labelledby="h-add">

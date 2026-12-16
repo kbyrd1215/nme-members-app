@@ -10,12 +10,15 @@ import { DomainError } from '#lib/server/members/errors.js';
 import { readEntryForm } from '#lib/server/races/forms.js';
 import { canEditRace, isUuid } from '#lib/server/races/rules.js';
 import { RaceForbidden, removeEntry, saveEntry } from '#lib/server/races/service.js';
-import { getRace, memberPicker, raceViewer } from '#lib/server/races/visible.js';
+import { storageConfigured } from '#lib/server/storage/r2.js';
+import { photosLeft } from '#lib/races/photos.js';
+import { getRace, listPhotos, memberPicker, raceViewer } from '#lib/server/races/visible.js';
 
 const NOTICES: Record<string, string> = {
 	created: 'Race added. You can add your own entry below.',
 	saved: 'Your entry was saved.',
 	left: 'You have left this race.',
+	photo_removed: 'Photograph removed.',
 	updated: 'Race details saved.'
 };
 
@@ -29,6 +32,16 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (!r) error(404, 'Race not found');
 	const today = clubToday();
 	const key = url.searchParams.get('notice');
+	const started = hasStarted(r.race.startsOn, today);
+	const photoPage = Number(url.searchParams.get('photos'));
+	const album = started
+		? await listPhotos(
+				db,
+				viewer,
+				params.id,
+				Number.isInteger(photoPage) && photoPage > 0 ? photoPage : 1
+			)
+		: null;
 	const picker = viewer.canManage
 		? await memberPicker(
 				db,
@@ -40,7 +53,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		race: r.race,
 		entries: r.entries,
-		started: hasStarted(r.race.startsOn, today),
+		started,
+		album,
+		photosLeft: photosLeft(album?.mineCount ?? 0),
+		photosEnabled: storageConfigured(),
 		inProgress: isInProgress(r.race, today),
 		canManage: viewer.canManage,
 		canEdit: canEditRace({ memberId: a.memberId, canManage: viewer.canManage }, r.race),

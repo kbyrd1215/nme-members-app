@@ -2,9 +2,10 @@
 // Callers have already checked the section or permission; the rules about WHOSE race or entry it is are checked here.
 import { and, asc, count, eq, isNotNull, isNull, max, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { member, race, raceEntry, raceType } from '../db/identity-schema.js';
+import { member, race, raceEntry, racePhoto, raceType } from '../db/identity-schema.js';
 import { writeAudit } from '../audit.js';
 import { DomainError } from '../members/errors.js';
+import { deleteObject } from '../storage/r2.js';
 import { clubToday } from '../../events/dates.js';
 import {
 	canDeleteRace,
@@ -263,7 +264,7 @@ export async function editRace(
 	});
 }
 
-/** What a delete would remove (shown on the confirmation). Photographs arrive in 7c, so that count is 0 for now. */
+/** What a delete would remove (shown on the confirmation). */
 export async function deletionFacts(db: Pick<Db, 'select'>, raceId: string, creatorId: string) {
 	const [r] = await db
 		.select({
@@ -272,16 +273,23 @@ export async function deletionFacts(db: Pick<Db, 'select'>, raceId: string, crea
 		})
 		.from(raceEntry)
 		.where(eq(raceEntry.raceId, raceId));
-	return { entries: r?.entries ?? 0, otherEntries: r?.others ?? 0, photos: 0 };
+	const [p] = await db.select({ n: count() }).from(racePhoto).where(eq(racePhoto.raceId, raceId));
+	return { entries: r?.entries ?? 0, otherEntries: r?.others ?? 0, photos: p?.n ?? 0 };
 }
 
 export async function deleteRace(db: Db, actor: RaceActorWithRights, id: string): Promise<void> {
+	let keys: string[] = [];
 	await db.transaction(async (tx) => {
 		const [cur] = await tx.select().from(race).where(eq(race.id, id)).limit(1);
 		if (!cur) throw new DomainError('That race was not found.');
 		const facts = await deletionFacts(tx, id, cur.createdBy);
 		if (!canDeleteRace(actor, cur, facts))
 			throw new RaceForbidden('Only a manager can delete a race that other members have entered.');
+		const photoRows = await tx
+			.select({ v: racePhoto.viewKey, t: racePhoto.thumbKey })
+			.from(racePhoto)
+			.where(eq(racePhoto.raceId, id));
+		keys = photoRows.flatMap((r) => [r.v, r.t]);
 		await tx.delete(race).where(eq(race.id, id));
 		await writeAudit(
 			{
@@ -295,6 +303,14 @@ export async function deleteRace(db: Db, actor: RaceActorWithRights, id: string)
 			tx
 		);
 	});
+	// The rows are gone; now the stored files (best effort, so a storage hiccup never undoes the delete).
+	for (const k of keys) {
+		try {
+			await deleteObject(k);
+		} catch {
+			/* an unreferenced object costs nothing and is never reachable */
+		}
+	}
 }
 
 // ============================================================ entries
