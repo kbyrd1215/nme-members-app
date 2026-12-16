@@ -1,12 +1,13 @@
 // Forum categories: the write side and the administration reads (Phase 8a). Members read through visible.ts only.
 // Callers have already checked forum.manage_categories.
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import {
 	classification,
 	forumCategory,
 	forumCategoryClassification,
 	forumCategoryRole,
+	forumTopic,
 	role,
 	type ForumRoleKind
 } from '../db/identity-schema.js';
@@ -32,9 +33,14 @@ export async function listRoleChoices(db: Db) {
 		.orderBy(asc(role.name));
 }
 
-/** Discussions in a category. The topic table arrives in Phase 8b; until then every category is empty. */
-export function countTopics(): Promise<number> {
-	return Promise.resolve(0);
+/** Discussions in each category (removed ones are not counted). */
+async function topicCounts(db: Pick<Db, 'select'>): Promise<Map<string, number>> {
+	const rows = await db
+		.select({ categoryId: forumTopic.categoryId, n: count() })
+		.from(forumTopic)
+		.where(isNull(forumTopic.removedAt))
+		.groupBy(forumTopic.categoryId);
+	return new Map(rows.map((r) => [r.categoryId, r.n]));
 }
 
 async function accessRows(db: Pick<Db, 'select'>) {
@@ -52,36 +58,35 @@ const roleIds = (
 ) => rows.filter((r) => r.categoryId === id && r.kind === kind).map((r) => r.roleId);
 
 export async function listCategoriesAdmin(db: Db) {
-	const [cats, { classRows, roleRows }, classes, roles] = await Promise.all([
+	const [cats, { classRows, roleRows }, classes, roles, counts] = await Promise.all([
 		db.select().from(forumCategory).orderBy(asc(forumCategory.sortOrder), asc(forumCategory.name)),
 		accessRows(db),
 		db.select({ id: classification.id, name: classification.name }).from(classification),
-		db.select({ id: role.id, name: role.name }).from(role)
+		db.select({ id: role.id, name: role.name }).from(role),
+		topicCounts(db)
 	]);
 	const className = new Map(classes.map((c) => [c.id, c.name]));
 	const roleName = new Map(roles.map((r) => [r.id, r.name]));
-	return Promise.all(
-		cats.map(async (c) => ({
-			id: c.id,
-			name: c.name,
-			sortOrder: c.sortOrder,
-			retired: c.retiredAt !== null,
-			topics: await countTopics(),
-			viewText: viewSummary({
-				viewAll: c.viewAll,
-				classificationNames: classRows
-					.filter((r) => r.categoryId === c.id)
-					.map((r) => className.get(r.classificationId) ?? 'Unknown'),
-				roleNames: roleIds(roleRows, c.id, 'view').map((r) => roleName.get(r) ?? 'Unknown')
-			})
-		}))
-	);
+	return cats.map((c) => ({
+		id: c.id,
+		name: c.name,
+		sortOrder: c.sortOrder,
+		retired: c.retiredAt !== null,
+		topics: counts.get(c.id) ?? 0,
+		viewText: viewSummary({
+			viewAll: c.viewAll,
+			classificationNames: classRows
+				.filter((r) => r.categoryId === c.id)
+				.map((r) => className.get(r.classificationId) ?? 'Unknown'),
+			roleNames: roleIds(roleRows, c.id, 'view').map((r) => roleName.get(r) ?? 'Unknown')
+		})
+	}));
 }
 
 export async function getCategoryAdmin(db: Db, id: string) {
 	const [c] = await db.select().from(forumCategory).where(eq(forumCategory.id, id)).limit(1);
 	if (!c) return null;
-	const [{ classRows, roleRows }, topics] = await Promise.all([accessRows(db), countTopics()]);
+	const [{ classRows, roleRows }, counts] = await Promise.all([accessRows(db), topicCounts(db)]);
 	return {
 		id: c.id,
 		name: c.name,
@@ -95,7 +100,7 @@ export async function getCategoryAdmin(db: Db, id: string) {
 		viewRoleIds: roleIds(roleRows, id, 'view'),
 		startRoleIds: roleIds(roleRows, id, 'start'),
 		moderateRoleIds: roleIds(roleRows, id, 'moderate'),
-		topics
+		topics: counts.get(id) ?? 0
 	};
 }
 

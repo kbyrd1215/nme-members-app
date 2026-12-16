@@ -6,6 +6,7 @@ import { getDb } from '#lib/server/db/client.js';
 import { dismissSetupPrompt, showSetupPrompt } from '#lib/server/dashboard/service.js';
 import { listForMember, unreadCount } from '#lib/server/notifications/service.js';
 import { eventViewer, upcomingEvents } from '#lib/server/events/visible.js';
+import { forumViewer, recentTopics } from '#lib/server/forum/visible.js';
 import { raceViewer, upcomingRaces } from '#lib/server/races/visible.js';
 import { randomActiveQuote } from '#lib/server/quotes/service.js';
 
@@ -16,13 +17,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const viewer = { memberId: a.memberId, isAdmin: a.permissions.has('member.view_admin') };
 	const canSeeCalendar = a.sections.has('calendar');
 	const canSeeRaces = a.sections.has('races');
-	const [inbox, unread, quote, setup, events, races] = await Promise.all([
+	const canSeeForum = a.sections.has('forum');
+	const [inbox, unread, quote, setup, events, races, discussions] = await Promise.all([
 		listForMember(db, viewer, { filter: 'all', page: 1, pageSize: 2 }),
 		unreadCount(db, a.memberId),
 		randomActiveQuote(db),
 		showSetupPrompt(db, a.memberId),
 		canSeeCalendar ? upcomingEvents(db, eventViewer(a), 3) : Promise.resolve([]),
-		canSeeRaces ? upcomingRaces(db, raceViewer(a), 3) : Promise.resolve([])
+		canSeeRaces ? upcomingRaces(db, raceViewer(a), 3) : Promise.resolve([]),
+		canSeeForum ? recentTopics(db, forumViewer(a), 5) : Promise.resolve([])
 	]);
 	return {
 		firstName: a.firstName,
@@ -53,6 +56,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			rsvpEnabled: e.rsvpEnabled,
 			myRsvp: e.myRsvp
 		})),
+		showForum: canSeeForum,
+		discussions,
 		showRaces: canSeeRaces,
 		races: races.map((r) => ({
 			id: r.id,

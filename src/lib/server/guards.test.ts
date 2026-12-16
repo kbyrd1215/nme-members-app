@@ -323,6 +323,7 @@ describe('route guards', () => {
 		const allowed = [
 			'forum/visible.ts',
 			'forum/service.ts',
+			'forum/posts.ts',
 			'forum/seed.ts',
 			'db/identity-schema.ts'
 		];
@@ -339,6 +340,25 @@ describe('route guards', () => {
 			expect(readFileSync(f, 'utf8'), f).not.toMatch(
 				/\bforumCategory\b|\bforumCategoryRole\b|\bforumCategoryClassification\b|\bforumTopic\b|\bforumPost\b/
 			);
+		}
+	});
+
+	it('forum pages need the Forum section, check start rights, and take the member from the session (8b)', () => {
+		const pages = walk(join(routes, 'forum')).filter((p) => p.endsWith('+page.server.ts'));
+		expect(pages.length).toBeGreaterThanOrEqual(5);
+		for (const f of pages) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toMatch(/requireSection\(/);
+			expect(src, f).not.toMatch(/formString\(\s*f,\s*'(memberId|member_id|authorId)'\s*\)/);
+		}
+		const newTopic = readFileSync(join(routes, 'forum/c/[id]/new/+page.server.ts'), 'utf8');
+		expect(newTopic).toMatch(/canStart/);
+		for (const rel of [
+			'forum/c/[id]/new/+page.server.ts',
+			'forum/t/[id]/+page.server.ts',
+			'forum/t/[id]/posts/[postId]/+page.server.ts'
+		]) {
+			expect(readFileSync(join(routes, rel), 'utf8'), rel).toMatch(/memberId:\s*a\.memberId/);
 		}
 	});
 

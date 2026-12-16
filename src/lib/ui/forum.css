@@ -29,3 +29,21 @@
 	margin: 0;
 	padding: 0;
 }
+.post {
+	padding: 0.75rem 0;
+	border-bottom: 1px solid #dde4df;
+}
+.post-head {
+	font-size: 1rem;
+	margin: 0 0 0.35rem;
+}
+.post-body {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	margin: 0 0 0.35rem;
+}
+
+/* my add */
+.hint {
+	font-weight: 600;
+}

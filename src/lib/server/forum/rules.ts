@@ -105,3 +105,75 @@ export function viewSummary(c: {
 	];
 	return parts.length ? parts.join(', ') : 'Nobody (not visible to any member)';
 }
+
+// ============================================================ topics and posts (Phase 8b)
+export { BODY_MAX, TITLE_MAX } from '../../forum/limits.js';
+import { BODY_MAX, TITLE_MAX } from '../../forum/limits.js';
+export const TOPICS_PAGE_SIZE = 25;
+export const POSTS_PAGE_SIZE = 20;
+
+/** Plain text: line breaks and tabs are fine, other control characters are not. Windows line breaks become \n. */
+function cleanBody(raw: string): string {
+	return raw.replace(/\r\n?/g, '\n').trim();
+}
+function hasBadControl(s: string): boolean {
+	for (const ch of s) {
+		const c = ch.codePointAt(0) ?? 0;
+		if (c === 10 || c === 9) continue;
+		if (c < 32 || c === 127) return true;
+	}
+	return false;
+}
+
+export function validateBody(raw: string): Validation<string> {
+	const body = cleanBody(raw);
+	if (!body) return { ok: false, message: 'Write something first.' };
+	if (body.length > BODY_MAX)
+		return {
+			ok: false,
+			message: `A post can be at most ${BODY_MAX} characters (this one is ${body.length}).`
+		};
+	if (hasBadControl(body))
+		return { ok: false, message: 'The text contains characters that are not allowed.' };
+	return { ok: true, value: body };
+}
+
+export function validateTitle(raw: string): Validation<string> {
+	const title = oneLine(raw);
+	if (!title) return { ok: false, message: 'Enter a title.' };
+	if (title.length > TITLE_MAX)
+		return { ok: false, message: `The title can be at most ${TITLE_MAX} characters.` };
+	if (hasControlCharacters(title))
+		return { ok: false, message: 'The title contains characters that are not allowed.' };
+	return { ok: true, value: title };
+}
+
+export function validateNewTopic(input: {
+	title: string;
+	body: string;
+}): Validation<{ title: string; body: string }> {
+	const t = validateTitle(input.title);
+	if (!t.ok) return t;
+	const b = validateBody(input.body);
+	if (!b.ok) return b;
+	return { ok: true, value: { title: t.value, body: b.value } };
+}
+
+/** The page of a thread that holds post number n (1 based) of a topic with `total` posts, and the last page. */
+export const threadPage = (n: number): number => Math.max(1, Math.ceil(n / POSTS_PAGE_SIZE));
+
+export type PostFacts = { memberId: string; isOpening: boolean; removed: boolean };
+
+/**
+ * What a member may do with one post (decision P8-02). Editing is always allowed for the author. Deleting your own reply is
+ * allowed any time; deleting your own opening post (the whole discussion) only while nobody has replied.
+ * `repliesExist` must count every other post of the topic, removed ones included.
+ */
+export function ownPostRights(
+	viewerId: string,
+	post: PostFacts,
+	repliesExist: boolean
+): { canEdit: boolean; canDelete: boolean } {
+	const own = post.memberId === viewerId && !post.removed;
+	return { canEdit: own, canDelete: own && (!post.isOpening || !repliesExist) };
+}

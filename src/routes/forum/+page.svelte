@@ -17,6 +17,11 @@
 				<li>
 					<a class="name" href={resolve('/forum/c/[id]', { id: c.id })}>{c.name}</a>
 					{#if c.description}<p class="hint" style="margin:0.25rem 0 0">{c.description}</p>{/if}
+					<p class="meta" style="margin:0.25rem 0 0">
+						{c.topics} discussion{c.topics === 1 ? '' : 's'}{c.lastActivity
+							? ` · last activity ${c.lastActivity}`
+							: ''}
+					</p>
 				</li>
 			{/each}
 		</ul>

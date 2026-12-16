@@ -71,3 +71,73 @@ describe('viewSummary', () => {
 		);
 	});
 });
+
+import {
+	BODY_MAX,
+	ownPostRights,
+	threadPage,
+	TITLE_MAX,
+	validateBody,
+	validateNewTopic,
+	validateTitle
+} from './rules';
+
+describe('validateTitle and validateBody', () => {
+	it('requires a title of at most 150 characters', () => {
+		expect(validateTitle('  ').ok).toBe(false);
+		expect(validateTitle('a'.repeat(TITLE_MAX + 1)).ok).toBe(false);
+		const v = validateTitle('  Long   run  Sunday ');
+		expect(v.ok && v.value).toBe('Long run Sunday');
+	});
+	it('requires text of at most 5,000 characters', () => {
+		expect(validateBody('   ').ok).toBe(false);
+		expect(validateBody('a'.repeat(BODY_MAX + 1)).ok).toBe(false);
+		expect(validateBody('a'.repeat(BODY_MAX)).ok).toBe(true);
+	});
+	it('keeps line breaks, turns Windows line breaks into \\n, and trims the ends', () => {
+		const v = validateBody('  one\r\ntwo\n\nthree  ');
+		expect(v.ok && v.value).toBe('one\ntwo\n\nthree');
+	});
+	it('refuses other control characters but keeps web addresses as plain text', () => {
+		expect(validateBody('bad\u0000text').ok).toBe(false);
+		expect(validateBody('bad\u001btext').ok).toBe(false);
+		const v = validateBody('see https://example.org/run?a=1&b=2 <b>x</b>');
+		expect(v.ok && v.value).toBe('see https://example.org/run?a=1&b=2 <b>x</b>');
+	});
+	it('a new discussion needs both title and text', () => {
+		expect(validateNewTopic({ title: '', body: 'x' }).ok).toBe(false);
+		expect(validateNewTopic({ title: 'x', body: '' }).ok).toBe(false);
+		expect(validateNewTopic({ title: 'x', body: 'y' }).ok).toBe(true);
+	});
+});
+
+describe('ownPostRights (P8-02)', () => {
+	const reply = { memberId: 'me', isOpening: false, removed: false };
+	const opening = { memberId: 'me', isOpening: true, removed: false };
+	it('the author can always edit', () => {
+		expect(ownPostRights('me', reply, true).canEdit).toBe(true);
+		expect(ownPostRights('me', opening, true).canEdit).toBe(true);
+	});
+	it('the author can delete a reply any time', () => {
+		expect(ownPostRights('me', reply, true).canDelete).toBe(true);
+	});
+	it('the author can delete the discussion only while nobody has replied', () => {
+		expect(ownPostRights('me', opening, false).canDelete).toBe(true);
+		expect(ownPostRights('me', opening, true).canDelete).toBe(false);
+	});
+	it('nobody else, and nothing on a removed post', () => {
+		expect(ownPostRights('you', reply, false)).toEqual({ canEdit: false, canDelete: false });
+		expect(ownPostRights('me', { ...reply, removed: true }, false)).toEqual({
+			canEdit: false,
+			canDelete: false
+		});
+	});
+});
+
+describe('threadPage', () => {
+	it('puts 20 posts on a page', () => {
+		expect([threadPage(1), threadPage(20), threadPage(21), threadPage(40), threadPage(41)]).toEqual(
+			[1, 1, 2, 2, 3]
+		);
+	});
+});

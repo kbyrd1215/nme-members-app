@@ -591,3 +591,58 @@ export const forumCategoryRole = pgTable(
 	},
 	(t) => [primaryKey({ columns: [t.categoryId, t.roleId, t.kind] })]
 );
+
+/** One discussion. The counters are kept in step with the posts inside the same transaction. */
+export const forumTopic = pgTable(
+	'forum_topic',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		categoryId: uuid('category_id')
+			.notNull()
+			.references(() => forumCategory.id),
+		title: text('title').notNull(),
+		createdBy: uuid('created_by')
+			.notNull()
+			.references(() => member.id),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		/** Posts that are not removed, including the opening post. */
+		postCount: integer('post_count').notNull().default(1),
+		lastPostAt: timestamp('last_post_at', { withTimezone: true }).notNull().defaultNow(),
+		lastPostBy: uuid('last_post_by')
+			.notNull()
+			.references(() => member.id),
+		/** Set by a moderator (Phase 8c). Members never see a removed topic. */
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by')
+	},
+	(t) => [
+		index('forum_topic_category_idx').on(t.categoryId, t.lastPostAt),
+		index('forum_topic_created_by_idx').on(t.createdBy)
+	]
+);
+
+/** One post. The opening post of a topic has is_opening set. */
+export const forumPost = pgTable(
+	'forum_post',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		topicId: uuid('topic_id')
+			.notNull()
+			.references(() => forumTopic.id, { onDelete: 'cascade' }),
+		memberId: uuid('member_id')
+			.notNull()
+			.references(() => member.id),
+		body: text('body').notNull(),
+		isOpening: boolean('is_opening').notNull().default(false),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		editedByModerator: boolean('edited_by_moderator').notNull().default(false),
+		/** Set by a moderator (Phase 8c); the text is kept so it can be restored. */
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by')
+	},
+	(t) => [
+		index('forum_post_topic_idx').on(t.topicId, t.createdAt),
+		index('forum_post_member_idx').on(t.memberId)
+	]
+);

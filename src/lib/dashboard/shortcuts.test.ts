@@ -11,7 +11,8 @@ const SECTIONS = [
 	'club_documents',
 	'board_minutes',
 	'financial_statements',
-	'races'
+	'races',
+	'forum'
 ];
 const ALL_PERMISSIONS = [
 	'member.view_admin',
@@ -46,7 +47,7 @@ describe('shortcutsFor', () => {
 	});
 	it('shows every shortcut to someone with everything', () => {
 		const all = access(SECTIONS, ALL_PERMISSIONS);
-		expect(shortcutsFor(all)).toHaveLength(17);
+		expect(shortcutsFor(all)).toHaveLength(18);
 	});
 	it('never lists a shortcut twice', () => {
 		const hrefs = shortcutsFor(access(SECTIONS, ALL_PERMISSIONS)).map((s) => s.href);
@@ -74,5 +75,12 @@ describe('race shortcuts', () => {
 			expect.arrayContaining(['Races', 'My race history'])
 		);
 		expect(labels(access(['calendar'], []))).not.toContain('Races');
+	});
+});
+
+describe('forum shortcut', () => {
+	it('shows Forum only with the Forum section', () => {
+		expect(labels(access(['forum'], []))).toContain('Forum');
+		expect(labels(access(['races'], []))).not.toContain('Forum');
 	});
 });

@@ -18,8 +18,12 @@
 <main class="page wide">
 	<h1>Welcome, {data.firstName}</h1>
 
-	<div class={data.showSetup || data.showEvents || data.showRaces ? 'dash' : 'dash dash-single'}>
-		{#if data.showSetup || data.showEvents || data.showRaces}
+	<div
+		class={data.showSetup || data.showEvents || data.showRaces || data.showForum
+			? 'dash'
+			: 'dash dash-single'}
+	>
+		{#if data.showSetup || data.showEvents || data.showRaces || data.showForum}
 			<div class="dash-main">
 				{#if data.showSetup}<section class="card" aria-labelledby="h-setup">
 						<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
@@ -72,7 +76,7 @@
 
 				{#if data.showRaces}
 					<section class="card" aria-labelledby="h-races">
-						<h2 id="h-races" style="margin-top:0">Upcoming member signed-up races</h2>
+						<h2 id="h-races" style="margin-top:0">Upcoming member races</h2>
 						{#if data.races.length === 0}
 							<p>No upcoming races.</p>
 						{:else}
@@ -90,6 +94,27 @@
 							</ul>
 						{/if}
 						<p><a href={resolve('/races')}>All races</a></p>
+					</section>
+				{/if}
+
+				{#if data.showForum}
+					<section class="card" aria-labelledby="h-forum">
+						<h2 id="h-forum" style="margin-top:0">Recent discussions</h2>
+						{#if data.discussions.length === 0}
+							<p>No discussions yet.</p>
+						{:else}
+							<ul class="dash-notes">
+								{#each data.discussions as d (d.id)}
+									<li>
+										<a href={resolve('/forum/t/[id]', { id: d.id })}>{d.title}</a>
+										<span class="meta">
+											{d.categoryName} · {d.lastPosterName} · {d.lastActivity}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						<p><a href={resolve('/forum')}>Open the forum</a></p>
 					</section>
 				{/if}
 			</div>

@@ -2,12 +2,27 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { requireSection } from '#lib/server/authz/guard.js';
 import { getDb } from '#lib/server/db/client.js';
-import { getVisibleCategory } from '#lib/server/forum/visible.js';
+import { forumViewer, listTopics } from '#lib/server/forum/visible.js';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const a = requireSection(locals, 'forum');
+	const n = Number(url.searchParams.get('page'));
 	// A category the member may not see answers exactly like one that does not exist.
-	const c = await getVisibleCategory(getDb(), { memberId: a.memberId }, params.id);
-	if (!c) error(404, 'Category not found');
-	return { category: { id: c.id, name: c.name, description: c.description } };
+	const r = await listTopics(
+		getDb(),
+		forumViewer(a),
+		params.id,
+		Number.isInteger(n) && n > 0 ? n : 1
+	);
+	if (!r) error(404, 'Category not found');
+	const notice = url.searchParams.get('notice');
+	return {
+		category: { id: r.category.id, name: r.category.name, description: r.category.description },
+		canStart: r.category.canStart,
+		topics: r.topics,
+		total: r.total,
+		pages: r.pages,
+		page: r.page,
+		notice: notice === 'deleted' ? 'Your discussion was deleted.' : null
+	};
 };

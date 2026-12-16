@@ -7,6 +7,7 @@ export type ShortcutHref =
 	| '/calendar'
 	| '/races'
 	| '/races/history'
+	| '/forum'
 	| '/documents'
 	| '/board/minutes'
 	| '/board/financial-statements'
@@ -33,6 +34,7 @@ const ENTRIES: readonly Entry[] = [
 	{ label: 'Calendar', href: '/calendar', needs: { section: 'calendar' } },
 	{ label: 'Races', href: '/races', needs: { section: 'races' } },
 	{ label: 'My race history', href: '/races/history', needs: { section: 'races' } },
+	{ label: 'Forum', href: '/forum', needs: { section: 'forum' } },
 	{ label: 'Club documents', href: '/documents', needs: { section: 'club_documents' } },
 	{ label: 'Board meeting minutes', href: '/board/minutes', needs: { section: 'board_minutes' } },
 	{
