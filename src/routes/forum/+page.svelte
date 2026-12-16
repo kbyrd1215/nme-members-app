@@ -1,0 +1,24 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import '#lib/ui/forum.css';
+	import type { PageProps } from './$types';
+	let { data }: PageProps = $props();
+</script>
+
+<svelte:head><title>Discussion forum | North Mississippi Endurance</title></svelte:head>
+
+<main class="page wide">
+	<h1>Discussion forum</h1>
+	{#if data.categories.length === 0}
+		<p>There are no discussions you can see yet.</p>
+	{:else}
+		<ul class="forum-list">
+			{#each data.categories as c (c.id)}
+				<li>
+					<a class="name" href={resolve('/forum/c/[id]', { id: c.id })}>{c.name}</a>
+					{#if c.description}<p class="hint" style="margin:0.25rem 0 0">{c.description}</p>{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</main>

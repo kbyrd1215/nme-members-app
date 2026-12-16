@@ -8,6 +8,8 @@
 	--danger: #a32121;
 	--ok-bg: #e7f4f1;
 	--err-bg: #fbeaea;
+	--alice-blue: #f1f8fa; /* my add */
+	--columbia-blue: #c9dff3; /* my add */
 }
 * {
 	box-sizing: border-box;
@@ -55,6 +57,7 @@ h2 {
 	border-radius: 0.5rem;
 	padding: 1rem 1.25rem;
 	margin: 1rem 0;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .field {
 	margin: 1rem 0;
@@ -162,6 +165,8 @@ table.simple td {
 	gap: 1rem;
 	flex-wrap: wrap;
 	align-items: center;
+	background-color: color-mix(in srgb, var(--columbia-blue) 20%, transparent); /* my add */
+	box-shadow: 0 0.5em 10px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .sitebar .grow {
 	flex: 1;

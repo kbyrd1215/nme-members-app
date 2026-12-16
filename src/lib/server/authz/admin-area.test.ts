@@ -10,6 +10,7 @@ describe('admin area', () => {
 			'event.manage',
 			'event.manage_types',
 			'race.manage_types',
+			'forum.manage_categories',
 			'document.manage',
 			'minutes.manage',
 			'financial.manage'
@@ -29,6 +30,9 @@ describe('admin area', () => {
 			'/admin/race-types'
 		);
 		expect(adminLanding(new Set(['race.manage']))).not.toBe('/admin/race-types');
+		expect(adminLanding(new Set(['forum.manage_categories', 'document.manage']))).toBe(
+			'/admin/forum'
+		);
 		expect(adminLanding(new Set(['minutes.manage']))).toBe('/admin/documents');
 		expect(adminLanding(new Set(['financial.manage']))).toBe('/admin/documents');
 	});

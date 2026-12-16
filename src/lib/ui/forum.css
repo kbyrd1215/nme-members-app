@@ -1,0 +1,31 @@
+/* Forum (Phase 8). Shares the form and pill styles in events.css. */
+.forum-list {
+	list-style: none;
+	margin: 0.5rem 0 1rem;
+	padding: 0;
+	display: grid;
+	gap: 0.5rem;
+}
+.forum-list li {
+	padding: 0.6rem 0.8rem;
+	border: 1px solid #dde4df;
+	border-radius: 0.5rem;
+	background: #fff;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
+}
+.forum-list .name {
+	font-weight: 600;
+}
+.access-grid {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.access-grid fieldset {
+	margin: 0;
+}
+.access-grid ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}

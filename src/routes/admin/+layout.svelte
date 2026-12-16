@@ -12,6 +12,7 @@
 	{#if data.nav.events}<a href={resolve('/admin/events')}>Events</a>{/if}
 	{#if data.nav.eventTypes}<a href={resolve('/admin/event-types')}>Event types</a>{/if}
 	{#if data.nav.raceTypes}<a href={resolve('/admin/race-types')}>Race types</a>{/if}
+	{#if data.nav.forum}<a href={resolve('/admin/forum')}>Forum</a>{/if}
 	{#if data.nav.documents}<a href={resolve('/admin/documents')}>Documents</a>{/if}
 	{#if data.nav.configure}
 		<a href={resolve('/admin/classifications')}>Classifications</a>

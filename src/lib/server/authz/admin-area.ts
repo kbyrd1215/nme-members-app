@@ -6,6 +6,7 @@ export const ADMIN_AREA_PERMISSIONS = [
 	'event.manage',
 	'event.manage_types',
 	'race.manage_types',
+	'forum.manage_categories',
 	'document.manage',
 	'minutes.manage',
 	'financial.manage'
@@ -18,6 +19,7 @@ export type AdminLanding =
 	| '/admin/events'
 	| '/admin/event-types'
 	| '/admin/race-types'
+	| '/admin/forum'
 	| '/admin/documents';
 
 /** Where /admin sends a person: the first screen they may use. */
@@ -28,5 +30,6 @@ export function adminLanding(permissions: ReadonlySet<string>): AdminLanding {
 	if (permissions.has('event.manage')) return '/admin/events';
 	if (permissions.has('event.manage_types')) return '/admin/event-types';
 	if (permissions.has('race.manage_types')) return '/admin/race-types';
+	if (permissions.has('forum.manage_categories')) return '/admin/forum';
 	return '/admin/documents';
 }

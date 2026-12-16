@@ -16,6 +16,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 			events: a.permissions.has('event.manage'),
 			eventTypes: a.permissions.has('event.manage_types'),
 			raceTypes: a.permissions.has('race.manage_types'),
+			forum: a.permissions.has('forum.manage_categories'),
 			documents: ['document.manage', 'minutes.manage', 'financial.manage'].some((k) =>
 				a.permissions.has(k)
 			)

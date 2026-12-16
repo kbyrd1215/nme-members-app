@@ -54,7 +54,7 @@ describe('seed data', () => {
 		]);
 		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
 		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
-		expect(PERMISSIONS).toHaveLength(25);
+		expect(PERMISSIONS).toHaveLength(26);
 	});
 	it('gives the Event Manager the three event permissions and the two race permissions, and nobody else but the System Administrator (Phases 5 and 7)', () => {
 		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual([

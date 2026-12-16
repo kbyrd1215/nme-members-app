@@ -24,9 +24,10 @@
 	border-radius: 8px;
 	padding: 0.75rem 1rem;
 	background: #fff;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .note-item.unread {
-	border-left: 6px solid #1b766e;
+	border-left: 8px solid var(--teal);
 }
 .note-item h2 {
 	font-size: 1.1rem;

@@ -70,7 +70,9 @@ describe('route guards', () => {
 	});
 
 	it('document upload endpoints need a document permission, check the origin, check the permission of the actual kind, and take the member from the session (6a)', () => {
-		const files = walk(join(routes, 'admin/documents/upload')).filter((f) => f.endsWith('+server.ts'));
+		const files = walk(join(routes, 'admin/documents/upload')).filter((f) =>
+			f.endsWith('+server.ts')
+		);
 		expect(files.length).toBe(2);
 		for (const f of files) {
 			const src = readFileSync(f, 'utf8');
@@ -83,7 +85,12 @@ describe('route guards', () => {
 	});
 
 	it('every administration document page and action starts from a document permission, and the download route too (6a)', () => {
-		for (const f of ['admin/documents/+page.server.ts', 'admin/documents/new/+page.server.ts', 'admin/documents/[id]/+page.server.ts', 'admin/documents/[id]/download/+server.ts']) {
+		for (const f of [
+			'admin/documents/+page.server.ts',
+			'admin/documents/new/+page.server.ts',
+			'admin/documents/[id]/+page.server.ts',
+			'admin/documents/[id]/download/+server.ts'
+		]) {
 			expect(readFileSync(join(routes, f), 'utf8'), f).toContain('requireAnyPermission(');
 		}
 		const actions = readFileSync(join(routes, 'admin/documents/[id]/+page.server.ts'), 'utf8');
@@ -104,13 +111,23 @@ describe('route guards', () => {
 	});
 
 	it('reads events for members only through events/visible.ts, so hidden events cannot leak (5b, P5-13)', () => {
-		const memberFiles = [...walk(routes).filter((p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)), join(process.cwd(), 'src/lib/server/dashboard/service.ts')];
+		const memberFiles = [
+			...walk(routes).filter(
+				(p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)
+			),
+			join(process.cwd(), 'src/lib/server/dashboard/service.ts')
+		];
 		for (const f of memberFiles) {
 			const src = readFileSync(f, 'utf8');
 			expect(src, f).not.toContain('events/service');
-			expect(src, f).not.toMatch(/\b(event|eventRsvp|eventType|eventTypeClassification)\b[^\n]*identity-schema/);
+			expect(src, f).not.toMatch(
+				/\b(event|eventRsvp|eventType|eventTypeClassification)\b[^\n]*identity-schema/
+			);
 		}
-		const calendarSrc = readFileSync(join(routes, 'calendar/+page.server.ts'), 'utf8') + readFileSync(join(routes, 'calendar/[id]/+page.server.ts'), 'utf8') + readFileSync(join(routes, '+page.server.ts'), 'utf8');
+		const calendarSrc =
+			readFileSync(join(routes, 'calendar/+page.server.ts'), 'utf8') +
+			readFileSync(join(routes, 'calendar/[id]/+page.server.ts'), 'utf8') +
+			readFileSync(join(routes, '+page.server.ts'), 'utf8');
 		expect(calendarSrc).toContain('events/visible.js');
 		// The visibility rule itself: drafts need event.manage, and the type check names the viewer's classification.
 		const visible = readFileSync(join(process.cwd(), 'src/lib/server/events/visible.ts'), 'utf8');
@@ -125,8 +142,14 @@ describe('route guards', () => {
 			'documents/[id]/download/+server.ts': ['club_documents', 'requireSection(event.locals'],
 			'board/minutes/+page.server.ts': ['board_minutes', 'requireSection(locals'],
 			'board/minutes/[id]/download/+server.ts': ['board_minutes', 'requireSection(event.locals'],
-			'board/financial-statements/+page.server.ts': ['financial_statements', 'requireSection(locals'],
-			'board/financial-statements/[id]/download/+server.ts': ['financial_statements', 'requireSection(event.locals']
+			'board/financial-statements/+page.server.ts': [
+				'financial_statements',
+				'requireSection(locals'
+			],
+			'board/financial-statements/[id]/download/+server.ts': [
+				'financial_statements',
+				'requireSection(event.locals'
+			]
 		};
 		for (const [f, [section, call]] of Object.entries(expected)) {
 			const src = readFileSync(join(routes, f), 'utf8');
@@ -139,11 +162,20 @@ describe('route guards', () => {
 			}
 		}
 		// Each download route offers only its own kinds.
-		expect(readFileSync(join(routes, 'documents/[id]/download/+server.ts'), 'utf8')).toContain("['bylaws', 'general']");
-		expect(readFileSync(join(routes, 'board/minutes/[id]/download/+server.ts'), 'utf8')).toContain("['minutes']");
-		expect(readFileSync(join(routes, 'board/financial-statements/[id]/download/+server.ts'), 'utf8')).toContain("['financial']");
+		expect(readFileSync(join(routes, 'documents/[id]/download/+server.ts'), 'utf8')).toContain(
+			"['bylaws', 'general']"
+		);
+		expect(readFileSync(join(routes, 'board/minutes/[id]/download/+server.ts'), 'utf8')).toContain(
+			"['minutes']"
+		);
+		expect(
+			readFileSync(join(routes, 'board/financial-statements/[id]/download/+server.ts'), 'utf8')
+		).toContain("['financial']");
 		// Restricted downloads are audited before the redirect is returned.
-		for (const f of ['board/minutes/[id]/download/+server.ts', 'board/financial-statements/[id]/download/+server.ts']) {
+		for (const f of [
+			'board/minutes/[id]/download/+server.ts',
+			'board/financial-statements/[id]/download/+server.ts'
+		]) {
 			const src = readFileSync(join(routes, f), 'utf8');
 			expect(src, f).toContain('auditDownload(');
 			expect(src.indexOf('auditDownload('), f).toBeLessThan(src.indexOf('new Response('));
@@ -151,18 +183,35 @@ describe('route guards', () => {
 	});
 
 	it('reads documents for members only through documents/visible.ts, so drafts and limited documents cannot leak (6b)', () => {
-		const memberFiles = [...walk(routes).filter((p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)), join(process.cwd(), 'src/lib/server/dashboard/service.ts')];
-		const allowedService = new Set(['board/minutes/[id]/download/+server.ts', 'board/financial-statements/[id]/download/+server.ts'].map((f) => join(routes, f)));
+		const memberFiles = [
+			...walk(routes).filter(
+				(p) => !p.includes(`${join(routes, 'admin')}`) && /\.(ts|svelte)$/.test(p)
+			),
+			join(process.cwd(), 'src/lib/server/dashboard/service.ts')
+		];
+		const allowedService = new Set(
+			[
+				'board/minutes/[id]/download/+server.ts',
+				'board/financial-statements/[id]/download/+server.ts'
+			].map((f) => join(routes, f))
+		);
 		for (const f of memberFiles) {
 			const src = readFileSync(f, 'utf8');
-			expect(src, f).not.toMatch(/\b(document|documentVersion|documentClassification|documentUpload)\b[^\n]*identity-schema/);
+			expect(src, f).not.toMatch(
+				/\b(document|documentVersion|documentClassification|documentUpload)\b[^\n]*identity-schema/
+			);
 			// Only the two audited download routes may touch the administration service, and only for the audit entry.
 			if (src.includes('documents/service')) {
 				expect(allowedService.has(f), f).toBe(true);
-				expect(src, f).toMatch(/import \{ auditDownload \} from '#lib\/server\/documents\/service\.js'/);
+				expect(src, f).toMatch(
+					/import \{ auditDownload \} from '#lib\/server\/documents\/service\.js'/
+				);
 			}
 		}
-		const visible = readFileSync(join(process.cwd(), 'src/lib/server/documents/visible.ts'), 'utf8');
+		const visible = readFileSync(
+			join(process.cwd(), 'src/lib/server/documents/visible.ts'),
+			'utf8'
+		);
 		// Section for the kind, published only, and the classification rule for general documents.
 		expect(visible).toContain('viewer.sections.has(SECTION_FOR_KIND[k])');
 		expect(visible).toContain('isNotNull(document.publishedAt)');
@@ -171,24 +220,38 @@ describe('route guards', () => {
 		expect(visible).toContain('m.id = ${viewer.memberId}');
 		// The pages use it, and it has no manager bypass.
 		expect(visible).not.toMatch(/\.manage|permissions/);
-		for (const f of ['documents/+page.server.ts', 'board/minutes/+page.server.ts', 'board/financial-statements/+page.server.ts']) {
+		for (const f of [
+			'documents/+page.server.ts',
+			'board/minutes/+page.server.ts',
+			'board/financial-statements/+page.server.ts'
+		]) {
 			expect(readFileSync(join(routes, f), 'utf8'), f).toContain('documents/visible.js');
 		}
 	});
 
 	it('opens every race type page and action only with race.manage_types, and no race type page is reachable by members (7a)', () => {
-		const expected: Record<string, number> = { 'admin/race-types/+page.server.ts': 1, 'admin/race-types/[id]/+page.server.ts': 3 };
+		const expected: Record<string, number> = {
+			'admin/race-types/+page.server.ts': 1,
+			'admin/race-types/[id]/+page.server.ts': 3
+		};
 		for (const [f, actionCount] of Object.entries(expected)) {
 			const src = readFileSync(join(routes, f), 'utf8');
 			expect(src, f).toContain("requirePermission(locals, 'race.manage_types')");
-			expect((src.match(/^\t\w+: guard\('race\.manage_types',/gm) ?? []).length, f).toBe(actionCount);
+			expect((src.match(/^\t\w+: guard\('race\.manage_types',/gm) ?? []).length, f).toBe(
+				actionCount
+			);
 			expect((src.match(/guard\(/g) ?? []).length, f).toBe(actionCount);
 		}
 		// Members never see race type administration code outside the admin routes, and the seed data holds the permission.
 		const seed = readFileSync(join(process.cwd(), 'src/lib/server/authz/seed-data.ts'), 'utf8');
 		expect(seed).toContain("key: 'race.manage_types'");
-		const nonAdmin = walk(routes).filter((p) => !p.includes(join(routes, 'admin')) && /\.(ts|svelte)$/.test(p));
-		for (const f of nonAdmin) expect(readFileSync(f, 'utf8'), f).not.toMatch(/createRaceType|editRaceType|setRaceTypeRetired/);
+		const nonAdmin = walk(routes).filter(
+			(p) => !p.includes(join(routes, 'admin')) && /\.(ts|svelte)$/.test(p)
+		);
+		for (const f of nonAdmin)
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(
+				/createRaceType|editRaceType|setRaceTypeRetired/
+			);
 	});
 
 	it('guards every race page by the Races section, takes the member from the session, and keeps manager actions behind race.manage (7b)', () => {
@@ -196,27 +259,40 @@ describe('route guards', () => {
 		expect(pages.length).toBeGreaterThanOrEqual(5);
 		for (const f of pages) {
 			const src = readFileSync(f, 'utf8');
-			expect(src, f).toContain("requireSection(");
+			expect(src, f).toContain('requireSection(');
 			expect(src, f).toContain("'races'");
 		}
 		// The manager-only pages and actions check race.manage first.
-		const entry = readFileSync(join(routes, 'races/[id]/entries/[memberId]/+page.server.ts'), 'utf8');
+		const entry = readFileSync(
+			join(routes, 'races/[id]/entries/[memberId]/+page.server.ts'),
+			'utf8'
+		);
 		expect(entry).toContain("requirePermission(locals, 'race.manage')");
 		expect(entry).toContain("requirePermission(event.locals, 'race.manage')");
 		const detail = readFileSync(join(routes, 'races/[id]/+page.server.ts'), 'utf8');
-		expect(detail).toMatch(/addMember: async[\s\S]*?requirePermission\(event\.locals, 'race\.manage'\)/);
+		expect(detail).toMatch(
+			/addMember: async[\s\S]*?requirePermission\(event\.locals, 'race\.manage'\)/
+		);
 		// A member's own entry always uses the signed-in member's id.
 		expect(detail).toMatch(/saveEntry\(getDb\(\), actor, event\.params\.id, a\.memberId, values\)/);
 		expect(detail).toMatch(/removeEntry\(getDb\(\), actor, event\.params\.id, a\.memberId\)/);
 	});
 
 	it('reads race tables for member pages only through races/visible and races/service (7b)', () => {
-		const allowed = ['races/visible.ts', 'races/service.ts', 'races/photos.ts', 'documents/service.ts', 'db/identity-schema.ts'];
+		const allowed = [
+			'races/visible.ts',
+			'races/service.ts',
+			'races/photos.ts',
+			'documents/service.ts',
+			'db/identity-schema.ts'
+		];
 		const lib = join(process.cwd(), 'src/lib/server');
 		for (const f of walk(lib).filter((p) => /\.ts$/.test(p) && !/\.test\.ts$/.test(p))) {
 			const norm = f.replace(/\\/g, '/');
 			if (allowed.some((a) => norm.endsWith(a)) || norm.includes('db/migrations')) continue;
-			expect(readFileSync(f, 'utf8'), f).not.toMatch(/\braceEntry\b|\bracePhoto(Upload)?\b|\.from\(race\)/);
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(
+				/\braceEntry\b|\bracePhoto(Upload)?\b|\.from\(race\)/
+			);
 		}
 		for (const f of walk(routes).filter((p) => /\.(ts|svelte)$/.test(p))) {
 			expect(readFileSync(f, 'utf8'), f).not.toMatch(/\braceEntry\b|\bracePhoto(Upload)?\b/);
@@ -232,8 +308,38 @@ describe('route guards', () => {
 			expect(src, name).not.toMatch(/formString|searchParams|body\.memberId/);
 		}
 		const photo = readFileSync(join(routes, 'races/[id]/photos/[photoId]/+page.server.ts'), 'utf8');
-		expect(photo).toContain("requireSection(");
+		expect(photo).toContain('requireSection(');
 		expect(photo).toMatch(/removeRacePhoto\(\s*getDb\(\),\s*\{\s*memberId: a\.memberId,/);
+	});
+
+	it('guards every forum page by the Forum section and reads the forum tables only through forum/visible and forum/service (8a)', () => {
+		const pages = walk(join(routes, 'forum')).filter((p) => p.endsWith('+page.server.ts'));
+		expect(pages.length).toBeGreaterThanOrEqual(2);
+		for (const f of pages) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toContain('requireSection(');
+			expect(src, f).toContain("'forum'");
+		}
+		const allowed = [
+			'forum/visible.ts',
+			'forum/service.ts',
+			'forum/seed.ts',
+			'db/identity-schema.ts'
+		];
+		for (const f of walk(join(process.cwd(), 'src/lib/server')).filter(
+			(p) => /\.ts$/.test(p) && !/\.test\.ts$/.test(p)
+		)) {
+			const norm = f.replace(/\\/g, '/');
+			if (allowed.some((a) => norm.endsWith(a)) || norm.includes('db/migrations')) continue;
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(
+				/\bforumCategory\b|\bforumCategoryRole\b|\bforumCategoryClassification\b|\bforumTopic\b|\bforumPost\b/
+			);
+		}
+		for (const f of walk(routes).filter((p) => /\.(ts|svelte)$/.test(p))) {
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(
+				/\bforumCategory\b|\bforumCategoryRole\b|\bforumCategoryClassification\b|\bforumTopic\b|\bforumPost\b/
+			);
+		}
 	});
 
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
@@ -243,7 +349,9 @@ describe('route guards', () => {
 	});
 
 	it('requires a permission in every admin page load', () => {
-		for (const f of walk(join(routes, 'admin')).filter((p) => p.endsWith('+page.server.ts') || p.endsWith('+layout.server.ts'))) {
+		for (const f of walk(join(routes, 'admin')).filter(
+			(p) => p.endsWith('+page.server.ts') || p.endsWith('+layout.server.ts')
+		)) {
 			expect(readFileSync(f, 'utf8'), f).toMatch(/require(Any)?Permission\(/);
 		}
 	});
@@ -252,6 +360,16 @@ describe('route guards', () => {
 		const hooks = readFileSync(join(process.cwd(), 'src/hooks.server.ts'), 'utf8');
 		const block = hooks.match(/const PUBLIC_ROOTS = \[([\s\S]*?)\];/)![1];
 		const roots = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
-		expect(roots).toEqual(['/_app', '/api/health', '/dev', '/favicon.ico', '/forgot-password', '/login', '/reset-password', '/robots.txt', '/welcome']);
+		expect(roots).toEqual([
+			'/_app',
+			'/api/health',
+			'/dev',
+			'/favicon.ico',
+			'/forgot-password',
+			'/login',
+			'/reset-password',
+			'/robots.txt',
+			'/welcome'
+		]);
 	});
 });

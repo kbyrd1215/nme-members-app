@@ -540,3 +540,54 @@ export const racePhotoUpload = pgTable('race_photo_upload', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
 });
+
+// ---- Phase 8: discussion forum.
+
+/** A forum category. Viewing is deny-by-default: view_all, or a listed classification, or a listed role (REQ-FORUM-017). */
+export const forumCategory = pgTable(
+	'forum_category',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		/** Code name for the starter categories; generated for ones an administrator adds. */
+		key: text('key').notNull().unique(),
+		name: text('name').notNull(),
+		description: text('description'),
+		/** True means every member who can open the forum may view the category. Off by default. */
+		viewAll: boolean('view_all').notNull().default(false),
+		sortOrder: integer('sort_order').notNull().default(0),
+		retiredAt: timestamp('retired_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [index('forum_category_sort_idx').on(t.sortOrder)]
+);
+
+/** Classifications that may view a category. */
+export const forumCategoryClassification = pgTable(
+	'forum_category_classification',
+	{
+		categoryId: uuid('category_id')
+			.notNull()
+			.references(() => forumCategory.id, { onDelete: 'cascade' }),
+		classificationId: uuid('classification_id')
+			.notNull()
+			.references(() => classification.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.categoryId, t.classificationId] })]
+);
+
+export type ForumRoleKind = 'view' | 'start' | 'moderate';
+
+/** Roles that may view, start discussions in, or moderate a category. */
+export const forumCategoryRole = pgTable(
+	'forum_category_role',
+	{
+		categoryId: uuid('category_id')
+			.notNull()
+			.references(() => forumCategory.id, { onDelete: 'cascade' }),
+		roleId: uuid('role_id')
+			.notNull()
+			.references(() => role.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<ForumRoleKind>().notNull()
+	},
+	(t) => [primaryKey({ columns: [t.categoryId, t.roleId, t.kind] })]
+);

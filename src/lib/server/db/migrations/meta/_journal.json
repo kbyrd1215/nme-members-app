@@ -92,6 +92,13 @@
       "when": 1797363333510,
       "tag": "0012_light_plazm",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797437788374,
+      "tag": "0013_colorful_stick",
+      "breakpoints": true
     }
   ]
 }

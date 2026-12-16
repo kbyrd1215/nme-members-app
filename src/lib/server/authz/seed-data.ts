@@ -127,6 +127,11 @@ export const PERMISSIONS = [
 	},
 	{ key: 'race.manage_types', description: 'Add, edit, retire and restore race types' },
 	{
+		key: 'forum.manage_categories',
+		description:
+			'Create, edit, reorder, retire and restore forum categories, and set who may view, start discussions in and moderate each one'
+	},
+	{
 		key: 'document.manage',
 		description: 'Upload, replace, edit, publish and delete the bylaws and general club documents'
 	},

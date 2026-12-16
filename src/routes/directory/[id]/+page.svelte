@@ -69,3 +69,10 @@
 			<a class="btn secondary" href={resolve('/profile')}>This is you. Open your profile</a>
 		</p>{/if}
 </main>
+
+<style>
+	/** my add */
+	.person {
+		box-shadow: none;
+	}
+</style>
