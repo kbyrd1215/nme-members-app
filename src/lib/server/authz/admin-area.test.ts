@@ -11,6 +11,7 @@ describe('admin area', () => {
 			'event.manage_types',
 			'race.manage_types',
 			'forum.manage_categories',
+			'sponsor.manage',
 			'document.manage',
 			'minutes.manage',
 			'financial.manage'
@@ -33,6 +34,7 @@ describe('admin area', () => {
 		expect(adminLanding(new Set(['forum.manage_categories', 'document.manage']))).toBe(
 			'/admin/forum'
 		);
+		expect(adminLanding(new Set(['sponsor.manage', 'document.manage']))).toBe('/admin/sponsors');
 		expect(adminLanding(new Set(['minutes.manage']))).toBe('/admin/documents');
 		expect(adminLanding(new Set(['financial.manage']))).toBe('/admin/documents');
 	});

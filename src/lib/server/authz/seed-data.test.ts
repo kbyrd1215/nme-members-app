@@ -12,19 +12,12 @@ import {
 
 describe('seed data', () => {
 	it('has the two classifications; Board Member requires 2FA by default (editable later)', () => {
-		expect(CLASSIFICATIONS.map((c) => [c.key, c.requires2fa])).toEqual([
-			['general_member', false],
-			['board_member', true]
-		]);
+		expect(CLASSIFICATIONS.map((c) => [c.key, c.requires2fa])).toEqual([['general_member', false], ['board_member', true]]);
 		expect(CLASSIFICATIONS.every((c) => c.isSystem)).toBe(true);
 	});
 	it('has the seven roles, with 2FA required for the two administrator roles only', () => {
 		expect(ROLES).toHaveLength(7);
-		expect(
-			ROLES.filter((r) => r.requires2fa)
-				.map((r) => r.key)
-				.sort()
-		).toEqual(['system_administrator', 'user_administrator']);
+		expect(ROLES.filter((r) => r.requires2fa).map((r) => r.key).sort()).toEqual(['system_administrator', 'user_administrator']);
 		expect(ROLES.every((r) => r.isSystem)).toBe(true);
 	});
 	it('keeps keys unique and every default permission defined', () => {
@@ -36,9 +29,7 @@ describe('seed data', () => {
 		}
 	});
 	it('gives the User Administrator the member.* permissions plus notification.send, but not audit.view or access.configure', () => {
-		const memberKeys = PERMISSIONS.filter((p) => p.key.startsWith('member.'))
-			.map((p) => p.key)
-			.sort();
+		const memberKeys = PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key).sort();
 		const ua = DEFAULT_ROLE_PERMISSIONS.user_administrator;
 		expect([...ua].sort()).toEqual([...memberKeys, 'notification.send'].sort());
 		expect(ua).toContain('member.grant_exception');
@@ -47,26 +38,15 @@ describe('seed data', () => {
 		expect(ua).not.toContain('access.configure');
 	});
 	it('lets the Content Editor send notifications and manage quotes (Phase 4)', () => {
-		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual([
-			'notification.send',
-			'quote.manage',
-			'document.manage'
-		]);
+		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).toEqual(['notification.send', 'quote.manage', 'document.manage', 'sponsor.manage']);
 		expect(DEFAULT_ROLE_PERMISSIONS.user_administrator).not.toContain('quote.manage');
 		expect(PERMISSIONS.map((p) => p.key)).toContain('quote.manage');
-		expect(PERMISSIONS).toHaveLength(26);
+		expect(PERMISSIONS).toHaveLength(27);
 	});
 	it('gives the Event Manager the three event permissions and the two race permissions, and nobody else but the System Administrator (Phases 5 and 7)', () => {
-		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual([
-			'event.manage',
-			'event.delete',
-			'event.manage_types',
-			'race.manage',
-			'race.manage_types'
-		]);
+		expect(DEFAULT_ROLE_PERMISSIONS.event_manager).toEqual(['event.manage', 'event.delete', 'event.manage_types', 'race.manage', 'race.manage_types']);
 		for (const [roleKey, keys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
-			if (roleKey !== 'event_manager')
-				expect(keys.some((k) => k.startsWith('event.') || k.startsWith('race.'))).toBe(false);
+			if (roleKey !== 'event_manager') expect(keys.some((k) => k.startsWith('event.') || k.startsWith('race.'))).toBe(false);
 		}
 	});
 	it('gives each document permission to one working role besides the System Administrator (Phase 6)', () => {
@@ -74,9 +54,7 @@ describe('seed data', () => {
 		expect(DEFAULT_ROLE_PERMISSIONS.board_secretary).toEqual(['minutes.manage']);
 		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).not.toContain('minutes.manage');
 		expect(DEFAULT_ROLE_PERMISSIONS.content_editor).not.toContain('financial.manage');
-		expect(PERMISSIONS.map((p) => p.key)).toEqual(
-			expect.arrayContaining(['document.manage', 'minutes.manage', 'financial.manage'])
-		);
+		expect(PERMISSIONS.map((p) => p.key)).toEqual(expect.arrayContaining(['document.manage', 'minutes.manage', 'financial.manage']));
 	});
 	it('defines nine sections with unique keys', () => {
 		expect(SECTIONS).toHaveLength(9);
@@ -91,10 +69,8 @@ describe('seed data', () => {
 	});
 	it('refers only to sections and roles that exist', () => {
 		const keys = SECTIONS.map((s) => s.key) as string[];
-		for (const list of Object.values(DEFAULT_CLASSIFICATION_SECTIONS))
-			for (const k of list) expect(keys).toContain(k);
+		for (const list of Object.values(DEFAULT_CLASSIFICATION_SECTIONS)) for (const k of list) expect(keys).toContain(k);
 		expect(ROLES.map((r) => r.key) as string[]).toContain(LOCKED_ROLE_KEY);
-		for (const k of TWO_FACTOR_LOCKED_ROLE_KEYS)
-			expect(ROLES.map((r) => r.key) as string[]).toContain(k);
+		for (const k of TWO_FACTOR_LOCKED_ROLE_KEYS) expect(ROLES.map((r) => r.key) as string[]).toContain(k);
 	});
 });

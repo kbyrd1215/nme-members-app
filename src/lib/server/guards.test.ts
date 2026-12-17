@@ -393,6 +393,70 @@ describe('route guards', () => {
 		expect(search).toMatch(/searchForum\(/);
 	});
 
+	it('sponsor pages: members need the Sponsors section, hidden sponsors and notes never reach them, and nothing renders raw HTML (9a)', () => {
+		const member = walk(join(routes, 'sponsors')).filter((f) => f.endsWith('+page.server.ts'));
+		expect(member.length).toBeGreaterThanOrEqual(2);
+		for (const f of member) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toMatch(/requireSection\(locals,\s*'sponsors'\)/);
+			expect(src, f).toMatch(/\/sponsors\/visible\.js/);
+			expect(src, f).not.toMatch(/db\/identity-schema/);
+		}
+		const visible = readFileSync(join(process.cwd(), 'src/lib/server/sponsors/visible.ts'), 'utf8');
+		expect(visible).toMatch(/eq\(sponsor\.hidden,\s*false\)/);
+		expect(visible).not.toMatch(/notes/);
+		const adminFiles = walk(join(routes, 'admin/sponsors'));
+		for (const f of adminFiles.filter((x) => x.endsWith('+page.server.ts')))
+			expect(readFileSync(f, 'utf8'), f).toMatch(
+				/requirePermission\(locals,\s*'sponsor\.manage'\)/
+			);
+		for (const f of adminFiles.filter((x) => x.endsWith('+server.ts'))) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toMatch(/requirePermission\(event\.locals,\s*'sponsor\.manage'\)/);
+			expect(src, f).toMatch(/isSameOrigin\(/);
+		}
+		for (const f of [
+			...walk(join(routes, 'sponsors')),
+			...adminFiles,
+			...walk(join(process.cwd(), 'src/lib/ui')).filter((x) => /Sponsor|Logo/.test(x))
+		]) {
+			if (f.endsWith('.svelte')) expect(readFileSync(f, 'utf8'), f).not.toContain('{@html');
+		}
+	});
+
+	it('only the sponsor modules read the sponsor tables, and every sponsor service change is audited with ids only (9a)', () => {
+		const lib = join(process.cwd(), 'src/lib/server');
+		const allowed = [
+			'sponsors/visible.ts',
+			'sponsors/service.ts',
+			'sponsors/logo.ts',
+			'db/identity-schema.ts'
+		];
+		for (const f of walk(lib).filter((x) => x.endsWith('.ts') && !x.endsWith('.test.ts'))) {
+			const rel = f.replace(lib, '').replace(/\\/g, '/').replace(/^\//, '');
+			if (allowed.includes(rel)) continue;
+			expect(readFileSync(f, 'utf8'), rel).not.toMatch(/\.from\(\s*sponsor\s*\)/);
+		}
+		const svc = readFileSync(join(lib, 'sponsors/service.ts'), 'utf8');
+		for (const a of [
+			'sponsor.created',
+			'sponsor.edited',
+			'sponsor.hidden',
+			'sponsor.shown',
+			'sponsor.moved',
+			'sponsor.deleted',
+			'sponsor.logo_removed'
+		])
+			expect(svc).toContain(a);
+		expect(readFileSync(join(lib, 'sponsors/logo.ts'), 'utf8')).toContain('sponsor.logo_set');
+		for (const f of ['sponsors/service.ts', 'sponsors/logo.ts']) {
+			const src = readFileSync(join(lib, f), 'utf8');
+			expect([...src.matchAll(/detail: \{([^}]*)\}/g)].map((m) => m[1]).join(' ')).not.toMatch(
+				/name|description|notes|website|key|url/i
+			);
+		}
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);

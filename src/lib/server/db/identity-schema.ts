@@ -646,3 +646,38 @@ export const forumPost = pgTable(
 		index('forum_post_member_idx').on(t.memberId)
 	]
 );
+
+// ---- Phase 9: club sponsors (9a). Articles are added in 9b.
+export const sponsor = pgTable(
+	'sponsor',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		name: text('name').notNull(),
+		description: text('description').notNull().default(''),
+		websiteUrl: text('website_url'),
+		logoKey: text('logo_key').unique(),
+		logoBytes: integer('logo_bytes'),
+		/** Seen only by people who manage sponsors, never by members. */
+		notes: text('notes'),
+		/** 1, 2, 3 ... in display order. Moving renumbers every sponsor in one transaction. */
+		position: integer('position').notNull(),
+		hidden: boolean('hidden').notNull().default(false),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [index('sponsor_position_idx').on(t.position)]
+);
+
+/** One open upload of a picture for a sponsor logo (9a) or an article photograph (9c). The files wait under pending/ until confirmed. */
+export const contentImageUpload = pgTable('content_image_upload', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	targetType: text('target_type').notNull(),
+	targetId: uuid('target_id').notNull(),
+	memberId: uuid('member_id')
+		.notNull()
+		.references(() => member.id, { onDelete: 'cascade' }),
+	viewKey: text('view_key').notNull().unique(),
+	thumbKey: text('thumb_key').unique(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+});

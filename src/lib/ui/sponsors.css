@@ -1,0 +1,43 @@
+.sponsor-grid {
+	list-style: none;
+	padding: 0;
+	margin: 1rem 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+	gap: 1rem;
+}
+.sponsor-card {
+	border: 1px solid #dde4df;
+	border-radius: 0.5rem;
+	padding: 1rem;
+	background: #fff;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
+}
+.sponsor-card h2 {
+	font-size: 1.15rem;
+	margin: 0.5rem 0;
+}
+.sponsor-logo {
+	display: block;
+	max-width: 100%;
+	max-height: 8rem;
+	object-fit: contain;
+	margin: 0 auto;
+}
+.sponsor-logo-large {
+	display: block;
+	max-width: 100%;
+	max-height: 16rem;
+	object-fit: contain;
+}
+.sponsor-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.search-box {
+	display: flex;
+	gap: 0.5rem;
+	align-items: end;
+	flex-wrap: wrap;
+	margin: 0.75rem 0;
+}

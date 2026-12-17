@@ -125,6 +125,10 @@ export const PERMISSIONS = [
 		description:
 			'Edit or delete any race, add, edit and remove any member’s race entry, and remove any race photograph'
 	},
+	{
+		key: 'sponsor.manage',
+		description: 'Add, edit, reorder, hide, show and delete sponsors, and set their logos'
+	},
 	{ key: 'race.manage_types', description: 'Add, edit, retire and restore race types' },
 	{
 		key: 'forum.manage_categories',
@@ -182,7 +186,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
 		'notification.send'
 	],
-	content_editor: ['notification.send', 'quote.manage', 'document.manage'],
+	content_editor: ['notification.send', 'quote.manage', 'document.manage', 'sponsor.manage'],
 	treasurer: ['financial.manage'],
 	board_secretary: ['minutes.manage'],
 	event_manager: [

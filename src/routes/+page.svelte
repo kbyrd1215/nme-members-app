@@ -155,7 +155,9 @@
 			{#if data.quote}
 				<figure class="quote">
 					<blockquote><p>{data.quote.text}</p></blockquote>
-					{#if data.quote.author}<figcaption>— {data.quote.author}</figcaption>{/if}
+					{#if data.quote.author}<figcaption>~ {data.quote.author}</figcaption>{:else}<figcaption>
+							~ Unknown Author
+						</figcaption>{/if}
 				</figure>
 			{/if}
 		</div>

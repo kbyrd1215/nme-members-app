@@ -90,9 +90,10 @@
 					{#each data.entries as e (e.memberId)}
 						<tr>
 							<th scope="row">
-								{e.name}{#if e.mine}
+								{e.name}
+								{#if e.mine}
 									<span class="meta">(you)</span>{/if}{#if e.addedByName}
-									<span class="meta">Added by {e.addedByName}</span>{/if}
+									<span class="meta">(Added by {e.addedByName})</span>{/if}
 							</th>
 							<td>{e.distance ?? ''}</td>
 							{#if data.started}<td>
