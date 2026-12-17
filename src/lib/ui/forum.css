@@ -42,7 +42,24 @@
 	overflow-wrap: anywhere;
 	margin: 0 0 0.35rem;
 }
-
+.post-removed {
+	opacity: 0.65;
+	background: #f3f3f3;
+}
+.mod-bar {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	flex-wrap: wrap;
+	margin: 0.25rem 0;
+}
+.search-box {
+	display: flex;
+	gap: 0.5rem;
+	align-items: end;
+	flex-wrap: wrap;
+	margin: 0.75rem 0;
+}
 /* my add */
 .hint {
 	font-weight: 600;

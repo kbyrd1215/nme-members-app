@@ -14,6 +14,15 @@
 	<h1>{data.category.name}</h1>
 	{#if data.category.description}<p class="hint">{data.category.description}</p>{/if}
 	{#if data.notice}<p class="notice" role="status">{data.notice}</p>{/if}
+	<form method="get" action={resolve('/forum/search')} class="search-box" role="search">
+		<div class="field">
+			<label for="q">Search the forum</label><input id="q" name="q" type="search" maxlength="100" />
+		</div>
+		<button class="btn secondary" type="submit">Search</button>
+	</form>
+	{#if data.canModerate}<p>
+			<a href={resolve('/forum/c/[id]/removed', { id: data.category.id })}>Removed items</a>
+		</p>{/if}
 	{#if data.canStart}<p>
 			<a class="btn" href={resolve('/forum/c/[id]/new', { id: data.category.id })}>
 				New discussion

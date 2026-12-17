@@ -324,6 +324,7 @@ describe('route guards', () => {
 			'forum/visible.ts',
 			'forum/service.ts',
 			'forum/posts.ts',
+			'forum/moderation.ts',
 			'forum/seed.ts',
 			'db/identity-schema.ts'
 		];
@@ -360,6 +361,36 @@ describe('route guards', () => {
 		]) {
 			expect(readFileSync(join(routes, rel), 'utf8'), rel).toMatch(/memberId:\s*a\.memberId/);
 		}
+	});
+
+	it('moderator actions check the category moderator right first, and the service re-checks the category and audits ids only (8c)', () => {
+		const thread = readFileSync(join(routes, 'forum/t/[id]/+page.server.ts'), 'utf8');
+		expect(thread).toMatch(/canModerate/);
+		expect(thread).toMatch(/error\(403/);
+		const removed = readFileSync(join(routes, 'forum/c/[id]/removed/+page.server.ts'), 'utf8');
+		expect(removed).toMatch(/canModerate/);
+		const manage = readFileSync(
+			join(routes, 'forum/t/[id]/posts/[postId]/+page.server.ts'),
+			'utf8'
+		);
+		expect(manage).toMatch(/moderatorEditPost\(\s*getDb\(\),\s*actor,\s*r\.category\.id/);
+		const svc = readFileSync(join(process.cwd(), 'src/lib/server/forum/moderation.ts'), 'utf8');
+		expect(svc.match(/topicIn\(tx, topicId, categoryId\)/g)?.length).toBe(3);
+		for (const action of [
+			'post_edited_by_moderator',
+			'post_removed',
+			'post_restored',
+			'topic_removed',
+			'topic_restored'
+		])
+			expect(svc).toContain(action);
+		// audit detail carries ids only: never body, title or text
+		expect([...svc.matchAll(/detail: \{([^}]*)\}/g)].map((m) => m[1]).join(' ')).not.toMatch(
+			/body|title|text/
+		);
+		const search = readFileSync(join(routes, 'forum/search/+page.server.ts'), 'utf8');
+		expect(search).toMatch(/requireSection\(/);
+		expect(search).toMatch(/searchForum\(/);
 	});
 
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {

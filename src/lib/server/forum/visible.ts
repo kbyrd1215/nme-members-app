@@ -5,7 +5,7 @@
 // request, so a changed classification or role takes effect on the next page load (REQ-SEC-012). Every other query is then
 // limited to those categories, and a lookup of anything outside them answers "not found", exactly like something that does
 // not exist. Nothing outside this file may query the forum tables for a member (a structural test checks it).
-import { and, asc, count, desc, eq, inArray, isNull, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import {
@@ -19,7 +19,13 @@ import {
 } from '../db/identity-schema.js';
 import { displayName } from '../members/display.js';
 import { categoryAccess, type CategoryAccess, type CategoryRules } from './access.js';
-import { isUuid, ownPostRights, POSTS_PAGE_SIZE, TOPICS_PAGE_SIZE } from './rules.js';
+import {
+	isUuid,
+	ownPostRights,
+	POSTS_PAGE_SIZE,
+	SEARCH_PAGE_SIZE,
+	TOPICS_PAGE_SIZE
+} from './rules.js';
 
 export type ForumViewer = { memberId: string; isAdmin: boolean };
 
@@ -191,24 +197,30 @@ export async function listTopics(db: Db, viewer: ForumViewer, categoryId: string
 	return { category, topics, total, pages, page: p };
 }
 
-/** A discussion with the member's access to its category, or null: removed, missing and "in a category you may not see" all look the same. */
-export async function getVisibleTopic(db: Db, viewer: ForumViewer, topicId: string) {
+/**
+ * A discussion with the member's access to its category, or null: missing, removed (unless the member moderates the category
+ * and asks for removed ones) and "in a category you may not see" all look the same.
+ */
+export async function getVisibleTopic(
+	db: Db,
+	viewer: ForumViewer,
+	topicId: string,
+	includeRemoved = false
+) {
 	if (!isUuid(topicId)) return null;
-	const [t] = await db
-		.select()
-		.from(forumTopic)
-		.where(and(eq(forumTopic.id, topicId), isNull(forumTopic.removedAt)))
-		.limit(1);
+	const [t] = await db.select().from(forumTopic).where(eq(forumTopic.id, topicId)).limit(1);
 	if (!t) return null;
 	const category = await getVisibleCategory(db, viewer, t.categoryId);
 	if (!category) return null;
+	if (t.removedAt !== null && !(includeRemoved && category.canModerate)) return null;
 	return {
 		topic: {
 			id: t.id,
 			title: t.title,
 			categoryId: t.categoryId,
 			postCount: t.postCount,
-			createdBy: t.createdBy
+			createdBy: t.createdBy,
+			removed: t.removedAt !== null
 		},
 		category
 	};
@@ -224,15 +236,17 @@ export type PostView = {
 	editedWhen: string | null;
 	mine: boolean;
 	isOpening: boolean;
+	removed: boolean;
 };
 
 export async function getThread(db: Db, viewer: ForumViewer, topicId: string, page: number) {
-	const head = await getVisibleTopic(db, viewer, topicId);
+	const head = await getVisibleTopic(db, viewer, topicId, true);
 	if (!head) return null;
-	const [{ n }] = await db
-		.select({ n: count() })
-		.from(forumPost)
-		.where(and(eq(forumPost.topicId, topicId), isNull(forumPost.removedAt)));
+	// Moderators of the category also see removed replies (greyed out, with Restore); everyone else never does.
+	const shown = head.category.canModerate
+		? eq(forumPost.topicId, topicId)
+		: and(eq(forumPost.topicId, topicId), isNull(forumPost.removedAt));
+	const [{ n }] = await db.select({ n: count() }).from(forumPost).where(shown);
 	const pages = Math.max(1, Math.ceil(n / POSTS_PAGE_SIZE));
 	const p = Math.min(Math.max(1, page), pages);
 	const rows = await db
@@ -243,6 +257,7 @@ export async function getThread(db: Db, viewer: ForumViewer, topicId: string, pa
 			createdAt: forumPost.createdAt,
 			editedAt: forumPost.editedAt,
 			editedByModerator: forumPost.editedByModerator,
+			removedAt: forumPost.removedAt,
 			memberId: forumPost.memberId,
 			mId: member.id,
 			first: member.firstName,
@@ -251,7 +266,7 @@ export async function getThread(db: Db, viewer: ForumViewer, topicId: string, pa
 		})
 		.from(forumPost)
 		.innerJoin(member, eq(member.id, forumPost.memberId))
-		.where(and(eq(forumPost.topicId, topicId), isNull(forumPost.removedAt)))
+		.where(shown)
 		.orderBy(asc(forumPost.createdAt), asc(forumPost.id))
 		.limit(POSTS_PAGE_SIZE)
 		.offset((p - 1) * POSTS_PAGE_SIZE);
@@ -267,7 +282,8 @@ export async function getThread(db: Db, viewer: ForumViewer, topicId: string, pa
 		editedByModerator: r.editedByModerator,
 		editedWhen: r.editedAt ? when(r.editedAt) : null,
 		mine: r.memberId === viewer.memberId,
-		isOpening: r.isOpening
+		isOpening: r.isOpening,
+		removed: r.removedAt !== null
 	}));
 	return { topic: head.topic, category: head.category, posts, total: n, pages, page: p };
 }
@@ -296,7 +312,8 @@ export async function getPostForManage(
 	return {
 		topic: head.topic,
 		category: head.category,
-		post: { id: p.id, body: p.body, isOpening: p.isOpening },
+		post: { id: p.id, body: p.body, isOpening: p.isOpening, mine: p.memberId === viewer.memberId },
+		canModerate: head.category.canModerate,
 		...rights
 	};
 }
@@ -340,4 +357,151 @@ export async function recentTopics(db: Db, viewer: ForumViewer, limit = 5): Prom
 		),
 		lastActivity: when(r.lastPostAt)
 	}));
+}
+
+// ============================================================ moderation lists and search (Phase 8c)
+export type RemovedTopic = { id: string; title: string; authorName: string; removedWhen: string };
+export type RemovedReply = {
+	id: string;
+	topicId: string;
+	topicTitle: string;
+	authorName: string;
+	removedWhen: string;
+};
+
+/** What a moderator can restore in one category. Null when the category is not visible; `allowed` is false for a viewer who does not moderate it. */
+export async function listRemoved(db: Db, viewer: ForumViewer, categoryId: string) {
+	const category = await getVisibleCategory(db, viewer, categoryId);
+	if (!category) return null;
+	if (!category.canModerate)
+		return {
+			category,
+			allowed: false as const,
+			topics: [] as RemovedTopic[],
+			replies: [] as RemovedReply[]
+		};
+	const [topics, replies] = await Promise.all([
+		db
+			.select({
+				id: forumTopic.id,
+				title: forumTopic.title,
+				removedAt: forumTopic.removedAt,
+				aId: author.id,
+				aFirst: author.firstName,
+				aLast: author.lastName,
+				aAnon: author.anonymizedAt
+			})
+			.from(forumTopic)
+			.innerJoin(author, eq(author.id, forumTopic.createdBy))
+			.where(and(eq(forumTopic.categoryId, categoryId), isNotNull(forumTopic.removedAt)))
+			.orderBy(desc(forumTopic.removedAt))
+			.limit(100),
+		db
+			.select({
+				id: forumPost.id,
+				topicId: forumTopic.id,
+				title: forumTopic.title,
+				removedAt: forumPost.removedAt,
+				aId: author.id,
+				aFirst: author.firstName,
+				aLast: author.lastName,
+				aAnon: author.anonymizedAt
+			})
+			.from(forumPost)
+			.innerJoin(forumTopic, eq(forumTopic.id, forumPost.topicId))
+			.innerJoin(author, eq(author.id, forumPost.memberId))
+			.where(
+				and(
+					eq(forumTopic.categoryId, categoryId),
+					isNull(forumTopic.removedAt),
+					isNotNull(forumPost.removedAt)
+				)
+			)
+			.orderBy(desc(forumPost.removedAt))
+			.limit(100)
+	]);
+	return {
+		category,
+		allowed: true as const,
+		topics: topics.map((r): RemovedTopic => ({
+			id: r.id,
+			title: r.title,
+			authorName: person(
+				{ id: r.aId, firstName: r.aFirst, lastName: r.aLast, anonymizedAt: r.aAnon },
+				viewer
+			),
+			removedWhen: r.removedAt ? when(r.removedAt) : ''
+		})),
+		replies: replies.map((r): RemovedReply => ({
+			id: r.id,
+			topicId: r.topicId,
+			topicTitle: r.title,
+			authorName: person(
+				{ id: r.aId, firstName: r.aFirst, lastName: r.aLast, anonymizedAt: r.aAnon },
+				viewer
+			),
+			removedWhen: r.removedAt ? when(r.removedAt) : ''
+		}))
+	};
+}
+
+export type SearchHit = {
+	id: string;
+	title: string;
+	categoryName: string;
+	authorName: string;
+	started: string;
+	replies: number;
+};
+
+/**
+ * Full text search over discussions in the categories this member may see. Titles and the text of posts that are not removed
+ * are searched; a discussion appears once however many of its posts match. The words are only ever a bound parameter, and the
+ * "websearch" parser accepts any text (quotes, minus signs, stray punctuation) without raising an error.
+ */
+export async function searchForum(db: Db, viewer: ForumViewer, q: string, page: number) {
+	const cats = await visibleCategories(db, viewer);
+	if (cats.length === 0) return { hits: [] as SearchHit[], total: 0, pages: 1, page: 1 };
+	const names = new Map(cats.map((c) => [c.id, c.name]));
+	const tq = sql`websearch_to_tsquery('english', ${q})`;
+	const matches = sql`(to_tsvector('english', forum_topic.title) @@ ${tq} or exists (select 1 from forum_post where forum_post.topic_id = forum_topic.id and forum_post.removed_at is null and to_tsvector('english', forum_post.body) @@ ${tq}))`;
+	const scope = and(
+		inArray(forumTopic.categoryId, [...names.keys()]),
+		isNull(forumTopic.removedAt),
+		matches
+	);
+	const [t] = await db.select({ n: count() }).from(forumTopic).where(scope);
+	const total = t?.n ?? 0;
+	const pages = Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE));
+	const p = Math.min(Math.max(1, page), pages);
+	const rows = await db
+		.select({
+			id: forumTopic.id,
+			title: forumTopic.title,
+			categoryId: forumTopic.categoryId,
+			createdAt: forumTopic.createdAt,
+			postCount: forumTopic.postCount,
+			aId: author.id,
+			aFirst: author.firstName,
+			aLast: author.lastName,
+			aAnon: author.anonymizedAt
+		})
+		.from(forumTopic)
+		.innerJoin(author, eq(author.id, forumTopic.createdBy))
+		.where(scope)
+		.orderBy(desc(forumTopic.lastPostAt), desc(forumTopic.id))
+		.limit(SEARCH_PAGE_SIZE)
+		.offset((p - 1) * SEARCH_PAGE_SIZE);
+	const hits = rows.map((r): SearchHit => ({
+		id: r.id,
+		title: r.title,
+		categoryName: names.get(r.categoryId) ?? '',
+		authorName: person(
+			{ id: r.aId, firstName: r.aFirst, lastName: r.aLast, anonymizedAt: r.aAnon },
+			viewer
+		),
+		started: when(r.createdAt),
+		replies: Math.max(0, r.postCount - 1)
+	}));
+	return { hits, total, pages, page: p };
 }

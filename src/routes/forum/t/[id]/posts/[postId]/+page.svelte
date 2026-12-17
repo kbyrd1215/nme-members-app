@@ -11,7 +11,11 @@
 
 <main class="page">
 	<p><a href={resolve('/forum/t/[id]', { id: data.topic.id })}>Back to the discussion</a></p>
-	<h1>Edit your post</h1>
+	<h1>{data.asModerator ? 'Edit as moderator' : 'Edit your post'}</h1>
+	{#if data.asModerator}<p class="hint">
+			This is another member's post. Saving replaces the text and marks the post "edited by a
+			moderator". The earlier text is not kept.
+		</p>{/if}
 	{#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
 	<form method="post" action="?/save" class="event-form">
 		{#if data.post.isOpening}
@@ -38,27 +42,31 @@
 		<div><button class="btn" type="submit">Save changes</button></div>
 	</form>
 
-	<section class="card" aria-labelledby="h-del">
-		<h2 id="h-del" style="margin-top:0">
-			{data.post.isOpening ? 'Delete this discussion' : 'Delete this reply'}
-		</h2>
-		{#if data.canDelete}
-			<p>
-				Deleting is permanent.{data.post.isOpening
-					? ' You can delete a discussion only while nobody has replied.'
-					: ''}
-			</p>
-			<form method="post" action="?/delete">
+	{#if !data.asModerator}
+		<section class="card" aria-labelledby="h-del">
+			<h2 id="h-del" style="margin-top:0">
+				{data.post.isOpening ? 'Delete this discussion' : 'Delete this reply'}
+			</h2>
+			{#if data.canDelete}
 				<p>
-					<label>
-						<input type="checkbox" name="confirm" value="yes" /> I understand and want to delete
-						this {data.post.isOpening ? 'discussion' : 'reply'}
-					</label>
+					Deleting is permanent.{data.post.isOpening
+						? ' You can delete a discussion only while nobody has replied.'
+						: ''}
 				</p>
-				<button class="btn secondary" type="submit">Delete</button>
-			</form>
-		{:else}
-			<p class="hint">Someone has replied to this discussion, so only a moderator can remove it.</p>
-		{/if}
-	</section>
+				<form method="post" action="?/delete">
+					<p>
+						<label>
+							<input type="checkbox" name="confirm" value="yes" /> I understand and want to delete
+							this {data.post.isOpening ? 'discussion' : 'reply'}
+						</label>
+					</p>
+					<button class="btn secondary" type="submit">Delete</button>
+				</form>
+			{:else}
+				<p class="hint">
+					Someone has replied to this discussion, so only a moderator can remove it.
+				</p>
+			{/if}
+		</section>
+	{/if}
 </main>

@@ -177,3 +177,23 @@ export function ownPostRights(
 	const own = post.memberId === viewerId && !post.removed;
 	return { canEdit: own, canDelete: own && (!post.isOpening || !repliesExist) };
 }
+
+export const SEARCH_MAX = 100;
+export const SEARCH_PAGE_SIZE = 25;
+
+/** The words a member typed into the search box, tidied. Null when there is nothing to search for. The text is only ever passed as a parameter. */
+export function cleanSearch(raw: string): string | null {
+	let out = '';
+	for (const ch of raw) {
+		const c = ch.codePointAt(0) ?? 0;
+		out += c < 32 || c === 127 ? ' ' : ch;
+	}
+	const q = out.replace(/\s+/g, ' ').trim().slice(0, SEARCH_MAX);
+	return q === '' ? null : q;
+}
+
+/** A page number from a query string: a whole number of 1 or more, otherwise 1. */
+export function pageNumber(raw: string | null): number {
+	const n = Number(raw);
+	return Number.isInteger(n) && n > 0 && n < 100000 ? n : 1;
+}

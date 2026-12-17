@@ -9,6 +9,12 @@
 
 <main class="page wide">
 	<h1>Discussion forum</h1>
+	<form method="get" action={resolve('/forum/search')} class="search-box" role="search">
+		<div class="field">
+			<label for="q">Search the forum</label><input id="q" name="q" type="search" maxlength="100" />
+		</div>
+		<button class="btn secondary" type="submit">Search</button>
+	</form>
 	{#if data.categories.length === 0}
 		<p>There are no discussions you can see yet.</p>
 	{:else}

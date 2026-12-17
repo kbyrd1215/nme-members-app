@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { validateCategory, viewSummary, type CategoryInput } from './rules';
+import {
+	cleanSearch,
+	pageNumber,
+	validateCategory,
+	viewSummary,
+	type CategoryInput
+} from './rules';
 
 const A = '3f2b8c1e-5a47-4d0b-9c6e-1a2b3c4d5e6f';
 const B = '4a3c9d2f-6b58-4e1c-8d7f-2b3c4d5e6f70';
@@ -139,5 +145,25 @@ describe('threadPage', () => {
 		expect([threadPage(1), threadPage(20), threadPage(21), threadPage(40), threadPage(41)]).toEqual(
 			[1, 1, 2, 2, 3]
 		);
+	});
+});
+
+describe('cleanSearch and pageNumber', () => {
+	it('tidies spaces and control characters, keeps quotes and minus signs', () => {
+		expect(cleanSearch('  "long run"   -relay \u0000 ')).toBe('"long run" -relay');
+	});
+	it('returns null for nothing and caps the length', () => {
+		expect(cleanSearch('   ')).toBeNull();
+		expect(cleanSearch('a'.repeat(300))?.length).toBe(100);
+	});
+	it('reads page numbers safely', () => {
+		expect([
+			pageNumber(null),
+			pageNumber('3'),
+			pageNumber('0'),
+			pageNumber('-2'),
+			pageNumber('x'),
+			pageNumber('2.5')
+		]).toEqual([1, 3, 1, 1, 1, 1]);
 	});
 });

@@ -4,6 +4,7 @@ import { requireSection } from '#lib/server/authz/guard.js';
 import { ipOf } from '#lib/server/auth/request-ip.js';
 import { getDb } from '#lib/server/db/client.js';
 import { formString } from '#lib/server/forms.js';
+import { moderatorEditPost } from '#lib/server/forum/moderation.js';
 import { deleteOwnPost, editOwnPost, ForumForbidden } from '#lib/server/forum/posts.js';
 import { validateBody, validateTitle } from '#lib/server/forum/rules.js';
 import { forumViewer, getPostForManage } from '#lib/server/forum/visible.js';
@@ -13,8 +14,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const a = requireSection(locals, 'forum');
 	const r = await getPostForManage(getDb(), forumViewer(a), params.id, params.postId);
 	if (!r) error(404, 'Post not found');
-	if (!r.canEdit) error(403, 'Only the author can change this post.');
-	return { topic: { id: r.topic.id, title: r.topic.title }, post: r.post, canDelete: r.canDelete };
+	if (!r.canEdit && !r.canModerate)
+		error(403, 'Only the author or a moderator can change this post.');
+	return {
+		topic: { id: r.topic.id, title: r.topic.title },
+		post: r.post,
+		canDelete: r.canDelete,
+		asModerator: !r.canEdit
+	};
 };
 
 type Ev = RequestEvent<{ id: string; postId: string }>;
@@ -41,16 +48,29 @@ export const actions = {
 			title = t.value;
 		}
 		try {
-			await editOwnPost(getDb(), actor, event.params.id, event.params.postId, {
-				body: b.value,
-				title
-			});
+			if (r.post.mine) {
+				await editOwnPost(getDb(), actor, event.params.id, event.params.postId, {
+					body: b.value,
+					title
+				});
+			} else if (r.canModerate) {
+				await moderatorEditPost(
+					getDb(),
+					actor,
+					r.category.id,
+					event.params.id,
+					event.params.postId,
+					{ body: b.value, title }
+				);
+			} else {
+				error(403, 'Only the author or a moderator can change this post.');
+			}
 		} catch (e) {
 			if (e instanceof ForumForbidden) error(403, e.message);
 			if (e instanceof DomainError) return fail(400, { message: e.message, values });
 			throw e;
 		}
-		redirect(303, `/forum/t/${event.params.id}?notice=saved`);
+		redirect(303, `/forum/t/${event.params.id}?notice=${r.post.mine ? 'saved' : 'modsaved'}`);
 	},
 
 	delete: async (event: Ev) => {
