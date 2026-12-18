@@ -8,6 +8,7 @@ import { listForMember, unreadCount } from '#lib/server/notifications/service.js
 import { eventViewer, upcomingEvents } from '#lib/server/events/visible.js';
 import { forumViewer, recentTopics } from '#lib/server/forum/visible.js';
 import { raceViewer, upcomingRaces } from '#lib/server/races/visible.js';
+import { contentViewer, recentPublished } from '#lib/server/content/visible.js';
 import { randomActiveQuote } from '#lib/server/quotes/service.js';
 
 // The member dashboard (REQ-DASH-001 to 006). Everything here is the signed-in member's own data or content every member may see.
@@ -18,14 +19,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const canSeeCalendar = a.sections.has('calendar');
 	const canSeeRaces = a.sections.has('races');
 	const canSeeForum = a.sections.has('forum');
-	const [inbox, unread, quote, setup, events, races, discussions] = await Promise.all([
+	const canSeeNews = a.sections.has('news_blog');
+	const [inbox, unread, quote, setup, events, races, discussions, news] = await Promise.all([
 		listForMember(db, viewer, { filter: 'all', page: 1, pageSize: 2 }),
 		unreadCount(db, a.memberId),
 		randomActiveQuote(db),
 		showSetupPrompt(db, a.memberId),
 		canSeeCalendar ? upcomingEvents(db, eventViewer(a), 3) : Promise.resolve([]),
 		canSeeRaces ? upcomingRaces(db, raceViewer(a), 3) : Promise.resolve([]),
-		canSeeForum ? recentTopics(db, forumViewer(a), 5) : Promise.resolve([])
+		canSeeForum ? recentTopics(db, forumViewer(a), 5) : Promise.resolve([]),
+		canSeeNews ? recentPublished(db, contentViewer(a), 3) : Promise.resolve([])
 	]);
 	return {
 		firstName: a.firstName,
@@ -58,6 +61,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})),
 		showForum: canSeeForum,
 		discussions,
+		showNews: canSeeNews,
+		news: news.map((n) => ({
+			id: n.id,
+			kind: n.kind,
+			title: n.title,
+			excerpt: n.excerpt,
+			dateText: n.dateText
+		})),
 		showRaces: canSeeRaces,
 		races: races.map((r) => ({
 			id: r.id,

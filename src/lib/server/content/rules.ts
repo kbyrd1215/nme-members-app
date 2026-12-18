@@ -3,6 +3,7 @@ import { clubToday, compareDates, isValidDate } from '../../events/dates.js';
 import { safeHttpsUrl } from '../../content/format.js';
 import {
 	bodyMax,
+	COVER_ALT_MAX,
 	EXCERPT_MAX,
 	LINK_LABEL_MAX,
 	MAX_LINKS,
@@ -111,4 +112,19 @@ export function validateArticle(
 		ok: true,
 		value: { title, excerpt: excerpt || null, body, authorId: input.authorId, publishedOn, links }
 	};
+}
+
+/** The description of a cover photograph, for people who cannot see it. Required; one line; up to COVER_ALT_MAX characters. */
+export function validateCoverAlt(raw: string): Validation<string> {
+	const alt = oneLine(raw);
+	if (alt === '')
+		return {
+			ok: false,
+			message: 'Describe the picture in a few words, for people who cannot see it.'
+		};
+	if (alt.length > COVER_ALT_MAX)
+		return { ok: false, message: `The description can be up to ${COVER_ALT_MAX} characters.` };
+	if (hasControlCharacters(alt))
+		return { ok: false, message: 'Some text contains characters that are not allowed.' };
+	return { ok: true, value: alt };
 }

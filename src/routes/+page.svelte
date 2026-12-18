@@ -6,6 +6,7 @@
 	import TypePill from '#lib/ui/TypePill.svelte';
 	import '#lib/ui/dashboard.css';
 	import '#lib/ui/events.css';
+	import '#lib/ui/content.css';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	const excerpt = (s: string) => (s.length > 140 ? `${s.slice(0, 140).trimEnd()}…` : s);
@@ -19,11 +20,11 @@
 	<h1>Welcome, {data.firstName}</h1>
 
 	<div
-		class={data.showSetup || data.showEvents || data.showRaces || data.showForum
+		class={data.showSetup || data.showEvents || data.showRaces || data.showForum || data.showNews
 			? 'dash'
 			: 'dash dash-single'}
 	>
-		{#if data.showSetup || data.showEvents || data.showRaces || data.showForum}
+		{#if data.showSetup || data.showEvents || data.showRaces || data.showForum || data.showNews}
 			<div class="dash-main">
 				{#if data.showSetup}<section class="card" aria-labelledby="h-setup">
 						<h2 id="h-setup" style="margin-top:0">Set up your profile</h2>
@@ -74,6 +75,29 @@
 					</section>
 				{/if}
 
+				{#if data.showNews}
+					<section class="card" aria-labelledby="h-news">
+						<h2 id="h-news" style="margin-top:0">Recent news &amp; blog</h2>
+						{#if data.news.length === 0}
+							<p>No news yet.</p>
+						{:else}
+							<ul class="dash-notes">
+								{#each data.news as n (n.id)}
+									<li class="news-panel-item">
+										<span class="badge">{n.kind === 'news' ? 'News' : 'Blog'}</span>
+										<a href={resolve('/news/a/[id]', { id: n.id })}>{n.title}</a>
+										<span class="meta">{n.dateText}</span>
+										{#if n.excerpt}<span class="dash-excerpt">{excerpt(n.excerpt)}</span>{/if}
+									</li>
+								{/each}
+							</ul>
+						{/if}
+						<p>
+							<a href={resolve('/news')}>All news</a> · <a href={resolve('/news/blog')}>Blog</a>
+						</p>
+					</section>
+				{/if}
+
 				{#if data.showRaces}
 					<section class="card" aria-labelledby="h-races">
 						<h2 id="h-races" style="margin-top:0">Upcoming member races</h2>
@@ -99,7 +123,7 @@
 
 				{#if data.showForum}
 					<section class="card" aria-labelledby="h-forum">
-						<h2 id="h-forum" style="margin-top:0">Latest forum discussions</h2>
+						<h2 id="h-forum" style="margin-top:0">Recent discussions</h2>
 						{#if data.discussions.length === 0}
 							<p>No discussions yet.</p>
 						{:else}
@@ -155,9 +179,7 @@
 			{#if data.quote}
 				<figure class="quote">
 					<blockquote><p>{data.quote.text}</p></blockquote>
-					{#if data.quote.author}<figcaption>~ {data.quote.author}</figcaption>{:else}<figcaption>
-							~ Unknown Author
-						</figcaption>{/if}
+					{#if data.quote.author}<figcaption>— {data.quote.author}</figcaption>{/if}
 				</figure>
 			{/if}
 		</div>

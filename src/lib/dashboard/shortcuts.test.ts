@@ -12,7 +12,9 @@ const SECTIONS = [
 	'board_minutes',
 	'financial_statements',
 	'races',
-	'forum'
+	'forum',
+	'news_blog',
+	'sponsors'
 ];
 const ALL_PERMISSIONS = [
 	'member.view_admin',
@@ -21,7 +23,9 @@ const ALL_PERMISSIONS = [
 	'event.manage',
 	'access.configure',
 	'audit.view',
-	'document.manage'
+	'document.manage',
+	'content.manage',
+	'sponsor.manage'
 ];
 const labels = (a: ReturnType<typeof access>) => shortcutsFor(a).map((s) => s.label);
 
@@ -47,7 +51,7 @@ describe('shortcutsFor', () => {
 	});
 	it('shows every shortcut to someone with everything', () => {
 		const all = access(SECTIONS, ALL_PERMISSIONS);
-		expect(shortcutsFor(all)).toHaveLength(18);
+		expect(shortcutsFor(all)).toHaveLength(22);
 	});
 	it('never lists a shortcut twice', () => {
 		const hrefs = shortcutsFor(access(SECTIONS, ALL_PERMISSIONS)).map((s) => s.href);
@@ -82,5 +86,24 @@ describe('forum shortcut', () => {
 	it('shows Forum only with the Forum section', () => {
 		expect(labels(access(['forum'], []))).toContain('Forum');
 		expect(labels(access(['races'], []))).not.toContain('Forum');
+	});
+});
+
+describe('news, blog and sponsor shortcuts', () => {
+	it('shows News and Blog and Club sponsors only with their sections', () => {
+		expect(labels(access(['news_blog'], []))).toContain('News and Blog');
+		expect(labels(access(['news_blog'], []))).not.toContain('Club sponsors');
+		expect(labels(access(['sponsors'], []))).toContain('Club sponsors');
+		expect(labels(access(['sponsors'], []))).not.toContain('News and Blog');
+		expect(labels(access([], []))).toEqual(['My profile', 'Notifications', 'Account security']);
+	});
+	it('shows each administration shortcut only for its own permission', () => {
+		expect(labels(access([], ['content.manage']))).toContain('News and Blog (administration)');
+		expect(labels(access([], ['content.manage']))).not.toContain('Sponsor administration');
+		expect(labels(access([], ['sponsor.manage']))).toContain('Sponsor administration');
+		expect(labels(access([], ['sponsor.manage']))).not.toContain('News and Blog (administration)');
+		expect(labels(access(['news_blog', 'sponsors'], ['event.manage']))).not.toContain(
+			'Sponsor administration'
+		);
 	});
 });

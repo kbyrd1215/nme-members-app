@@ -142,7 +142,7 @@ table.simple td {
 	font-size: 0.8rem;
 	padding: 0.05rem 0.5rem;
 	border-radius: 1rem;
-	border: 1px solid var(--line);
+	border: 2px solid var(--line);
 }
 .row {
 	display: flex;

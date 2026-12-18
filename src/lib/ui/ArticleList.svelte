@@ -2,7 +2,14 @@
 	import { resolve } from '$app/paths';
 	import '#lib/ui/content.css';
 
-	type Card = { id: string; title: string; excerpt: string; dateText: string; authorName: string };
+	type Card = {
+		id: string;
+		title: string;
+		excerpt: string;
+		dateText: string;
+		authorName: string;
+		thumbUrl: string | null;
+	};
 	let {
 		kind,
 		items,
@@ -29,9 +36,12 @@
 	<ul class="article-cards">
 		{#each items as a (a.id)}
 			<li class="article-card">
-				<h2><a href={resolve('/news/a/[id]', { id: a.id })}>{a.title}</a></h2>
-				<p class="meta">{a.dateText}{a.dateText ? ' · ' : ''}{a.authorName}</p>
-				{#if a.excerpt}<p>{a.excerpt}</p>{/if}
+				{#if a.thumbUrl}<img class="article-thumb" src={a.thumbUrl} alt="" loading="lazy" />{/if}
+				<div>
+					<h2><a href={resolve('/news/a/[id]', { id: a.id })}>{a.title}</a></h2>
+					<p class="meta">{a.dateText}{a.dateText ? ' · ' : ''}{a.authorName}</p>
+					{#if a.excerpt}<p>{a.excerpt}</p>{/if}
+				</div>
 			</li>
 		{/each}
 	</ul>

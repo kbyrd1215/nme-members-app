@@ -13,14 +13,19 @@ import {
 	saveArticle,
 	setArticlePublished
 } from '#lib/server/content/service.js';
+import { adminCoverUrl } from '#lib/server/content/visible.js';
+import { removeCover, setCoverAlt } from '#lib/server/content/cover.js';
 import { DomainError } from '#lib/server/members/errors.js';
+import { storageConfigured } from '#lib/server/storage/r2.js';
 import { clubToday } from '#lib/events/dates.js';
 
 const NOTICES: Record<string, string> = {
 	created: 'Saved as a draft. Members cannot see it yet.',
 	published: 'Published. Members can now read it.',
 	saved: 'Saved.',
-	unpublished: 'Unpublished. Members can no longer see it; the text is kept.'
+	unpublished: 'Unpublished. Members can no longer see it; the text is kept.',
+	photoRemoved: 'Photograph removed.',
+	photoAlt: 'Description saved.'
 };
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -43,6 +48,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			links: a.links.map((l) => ({ label: l.label, url: l.url }))
 		},
 		authors,
+		cover: {
+			url: await adminCoverUrl(a.coverThumbKey),
+			alt: a.coverAlt ?? '',
+			has: !!a.coverViewKey
+		},
+		uploadsEnabled: storageConfigured(),
 		today: clubToday(),
 		notice: key ? (NOTICES[key] ?? null) : null
 	};
@@ -93,6 +104,34 @@ export const actions = {
 			throw e;
 		}
 		redirect(303, `/admin/content/${id}?notice=unpublished`);
+	}),
+
+	coverAlt: guard('content.manage', async (event: Ev, auth) => {
+		const id = check(event);
+		const f = await event.request.formData();
+		try {
+			await setCoverAlt(
+				getDb(),
+				{ memberId: auth.memberId, ip: ipOf(event) },
+				id,
+				formString(f, 'alt')
+			);
+		} catch (e) {
+			if (e instanceof DomainError) return fail(400, { message: e.message, values: null });
+			throw e;
+		}
+		redirect(303, `/admin/content/${id}?notice=photoAlt`);
+	}),
+
+	removeCover: guard('content.manage', async (event: Ev, auth) => {
+		const id = check(event);
+		try {
+			await removeCover(getDb(), { memberId: auth.memberId, ip: ipOf(event) }, id);
+		} catch (e) {
+			if (e instanceof DomainError) return fail(400, { message: e.message, values: null });
+			throw e;
+		}
+		redirect(303, `/admin/content/${id}?notice=photoRemoved`);
 	}),
 
 	delete: guard('content.manage', async (event: Ev, auth) => {

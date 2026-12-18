@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isKind, isUuid, validateArticle, type ArticleInput } from './rules';
+import { isKind, isUuid, validateArticle, validateCoverAlt, type ArticleInput } from './rules';
 
 const author = '3f2b8c1e-5d4a-4b3c-9a1e-0123456789ab';
 const base: ArticleInput = {
@@ -124,6 +124,20 @@ describe('validateArticle', () => {
 				TODAY
 			).ok
 		).toBe(false);
+	});
+});
+
+describe('cover description', () => {
+	it('is required, one line and at most 150 characters', () => {
+		expect(validateCoverAlt('  Runners at the start line  ')).toEqual({
+			ok: true,
+			value: 'Runners at the start line'
+		});
+		expect(validateCoverAlt('a\nb')).toEqual({ ok: true, value: 'a b' });
+		expect(validateCoverAlt('   ').ok).toBe(false);
+		expect(validateCoverAlt('a'.repeat(150)).ok).toBe(true);
+		expect(validateCoverAlt('a'.repeat(151)).ok).toBe(false);
+		expect(validateCoverAlt('bad\u0007text').ok).toBe(false);
 	});
 });
 

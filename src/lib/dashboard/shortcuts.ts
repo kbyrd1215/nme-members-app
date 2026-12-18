@@ -8,6 +8,8 @@ export type ShortcutHref =
 	| '/races'
 	| '/races/history'
 	| '/forum'
+	| '/news'
+	| '/sponsors'
 	| '/documents'
 	| '/board/minutes'
 	| '/board/financial-statements'
@@ -17,6 +19,8 @@ export type ShortcutHref =
 	| '/admin/quotes'
 	| '/admin/events'
 	| '/admin/documents'
+	| '/admin/content'
+	| '/admin/sponsors'
 	| '/admin/classifications'
 	| '/admin/audit';
 
@@ -35,6 +39,8 @@ const ENTRIES: readonly Entry[] = [
 	{ label: 'Races', href: '/races', needs: { section: 'races' } },
 	{ label: 'My race history', href: '/races/history', needs: { section: 'races' } },
 	{ label: 'Forum', href: '/forum', needs: { section: 'forum' } },
+	{ label: 'News and Blog', href: '/news', needs: { section: 'news_blog' } },
+	{ label: 'Club sponsors', href: '/sponsors', needs: { section: 'sponsors' } },
 	{ label: 'Club documents', href: '/documents', needs: { section: 'club_documents' } },
 	{ label: 'Board meeting minutes', href: '/board/minutes', needs: { section: 'board_minutes' } },
 	{
@@ -59,6 +65,16 @@ const ENTRIES: readonly Entry[] = [
 		label: 'Document administration',
 		href: '/admin/documents',
 		needs: { anyPermission: ['document.manage', 'minutes.manage', 'financial.manage'] }
+	},
+	{
+		label: 'News and Blog (administration)',
+		href: '/admin/content',
+		needs: { permission: 'content.manage' }
+	},
+	{
+		label: 'Sponsor administration',
+		href: '/admin/sponsors',
+		needs: { permission: 'sponsor.manage' }
 	},
 	{
 		label: 'Access settings',

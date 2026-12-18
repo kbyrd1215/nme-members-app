@@ -20,6 +20,7 @@
 	<article>
 		<h1>{a.title}</h1>
 		<p class="meta">{a.dateText}{a.dateText ? ' · ' : ''}{a.authorName}</p>
+		{#if a.coverUrl}<img class="article-cover" src={a.coverUrl} alt={a.coverAlt} />{/if}
 		<ArticleBody text={a.body} />
 		{#if a.links.length > 0}
 			<h2 class="visually-hidden">Links</h2>

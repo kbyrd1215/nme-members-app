@@ -467,7 +467,7 @@ describe('route guards', () => {
 			expect(src, f).not.toMatch(/db\/identity-schema/);
 		}
 		const visible = readFileSync(join(process.cwd(), 'src/lib/server/content/visible.ts'), 'utf8');
-		expect(visible.match(/eq\(article\.state,\s*'published'\)/g)?.length).toBe(2);
+		expect(visible.match(/eq\(article\.state,\s*'published'\)/g)?.length).toBe(3);
 		const adminFiles = walk(join(routes, 'admin/content'));
 		for (const f of adminFiles.filter((x) => x.endsWith('+page.server.ts')))
 			expect(readFileSync(f, 'utf8'), f).toMatch(
@@ -488,7 +488,12 @@ describe('route guards', () => {
 
 	it('only the content modules read the article tables, and every article change is audited with ids, kind and field names only (9b)', () => {
 		const lib = join(process.cwd(), 'src/lib/server');
-		const allowed = ['content/visible.ts', 'content/service.ts', 'db/identity-schema.ts'];
+		const allowed = [
+			'content/visible.ts',
+			'content/service.ts',
+			'content/cover.ts',
+			'db/identity-schema.ts'
+		];
 		for (const f of walk(lib).filter((x) => x.endsWith('.ts') && !x.endsWith('.test.ts'))) {
 			const rel = f.replace(lib, '').replace(/\\/g, '/').replace(/^\//, '');
 			if (allowed.includes(rel)) continue;
@@ -508,6 +513,29 @@ describe('route guards', () => {
 		expect([...svc.matchAll(/detail: \{([^}]*)\}/g)].map((m) => m[1]).join(' ')).not.toMatch(
 			/title|body|excerpt|text|label|url/i
 		);
+	});
+
+	it('cover photographs: only content.manage may change them, the files stay private, and the audit never carries the description (9c)', () => {
+		const lib = join(process.cwd(), 'src/lib/server');
+		for (const f of ['ticket', 'confirm']) {
+			const src = readFileSync(join(routes, 'admin/content/[id]/cover', f, '+server.ts'), 'utf8');
+			expect(src, f).toMatch(/requirePermission\(event\.locals,\s*'content\.manage'\)/);
+			expect(src, f).toMatch(/isSameOrigin\(/);
+		}
+		const cover = readFileSync(join(lib, 'content/cover.ts'), 'utf8');
+		for (const a of ['content.photo_set', 'content.photo_removed']) expect(cover).toContain(a);
+		expect(cover).toContain('looksLikeJpeg');
+		expect(cover).toContain('headObject');
+		expect([...cover.matchAll(/detail: \{([^}]*)\}/g)].map((m) => m[1]).join(' ')).not.toMatch(
+			/\b(alt|description|title|key|url)\s*:/i
+		);
+		// The public pages receive signed, expiring addresses only, never a storage key.
+		const visible = readFileSync(join(lib, 'content/visible.ts'), 'utf8');
+		expect(visible).toContain('presignGet');
+		for (const f of walk(join(routes, 'news')).filter(
+			(x) => x.endsWith('+page.svelte') || x.endsWith('+page.server.ts')
+		))
+			expect(readFileSync(f, 'utf8'), f).not.toMatch(/coverViewKey|coverThumbKey/);
 	});
 
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {

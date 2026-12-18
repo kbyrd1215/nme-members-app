@@ -68,3 +68,26 @@
 .format-help li {
 	margin: 0.25rem 0;
 }
+.article-card {
+	display: flex;
+	gap: 1rem;
+	align-items: flex-start;
+}
+.article-thumb {
+	flex: 0 0 auto;
+	width: 7rem;
+	height: 7rem;
+	object-fit: cover;
+	border-radius: 0.35rem;
+}
+.article-cover {
+	display: block;
+	max-width: 100%;
+	max-height: 28rem;
+	height: auto;
+	margin: 0 0 1rem;
+	border-radius: 0.5rem;
+}
+.news-panel-item .badge {
+	margin-right: 0.35rem;
+}
