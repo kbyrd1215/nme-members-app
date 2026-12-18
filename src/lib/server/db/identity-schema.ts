@@ -681,3 +681,55 @@ export const contentImageUpload = pgTable('content_image_upload', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 	expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
 });
+
+// ---- Phase 9b: News and Blog articles. The cover photograph columns are filled in 9c.
+export const article = pgTable(
+	'article',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		/** 'news' or 'blog' */
+		kind: text('kind').notNull(),
+		title: text('title').notNull(),
+		excerpt: text('excerpt'),
+		body: text('body').notNull().default(''),
+		authorId: uuid('author_id')
+			.notNull()
+			.references(() => member.id),
+		/** 'draft' or 'published'. Members only ever read published ones. */
+		state: text('state').notNull().default('draft'),
+		/** A plain date as typed; never in the future. Set when first published. */
+		publishedOn: date('published_on'),
+		publishedAt: timestamp('published_at', { withTimezone: true }),
+		coverViewKey: text('cover_view_key').unique(),
+		coverThumbKey: text('cover_thumb_key').unique(),
+		coverViewBytes: integer('cover_view_bytes'),
+		coverThumbBytes: integer('cover_thumb_bytes'),
+		coverAlt: text('cover_alt'),
+		createdBy: uuid('created_by')
+			.notNull()
+			.references(() => member.id),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedBy: uuid('updated_by')
+			.notNull()
+			.references(() => member.id),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('article_list_idx').on(t.state, t.kind, t.publishedOn, t.publishedAt),
+		index('article_author_idx').on(t.authorId)
+	]
+);
+
+/** News items only: up to three labelled links, shown under the text. */
+export const articleLink = pgTable(
+	'article_link',
+	{
+		articleId: uuid('article_id')
+			.notNull()
+			.references(() => article.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull(),
+		label: text('label').notNull(),
+		url: text('url').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.articleId, t.position] })]
+);

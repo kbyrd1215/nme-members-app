@@ -1,0 +1,70 @@
+.article-body p {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	margin: 0 0 1rem;
+}
+.article-body h2 {
+	font-size: 1.35rem;
+	margin: 1.5rem 0 0.5rem;
+}
+.article-body h3 {
+	font-size: 1.15rem;
+	margin: 1.25rem 0 0.5rem;
+}
+.article-body ul,
+.article-body ol {
+	margin: 0 0 1rem;
+	padding-left: 1.5rem;
+}
+.article-links {
+	list-style: none;
+	padding: 0;
+	margin: 1.5rem 0;
+}
+.article-links li {
+	margin: 0.35rem 0;
+}
+.article-cards {
+	list-style: none;
+	padding: 0;
+	margin: 1rem 0;
+	display: grid;
+	gap: 1rem;
+}
+.article-card {
+	border: 1px solid #dde4df;
+	border-radius: 0.5rem;
+	padding: 1rem;
+	background: #fff;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
+}
+.article-card h2 {
+	font-size: 1.2rem;
+	margin: 0 0 0.25rem;
+}
+.tabs {
+	display: flex;
+	gap: 1rem;
+	margin: 0.75rem 0;
+}
+.tabs a[aria-current='page'] {
+	font-weight: 700;
+	text-decoration: none;
+	border-bottom: 3px solid currentColor;
+}
+.search-box {
+	display: flex;
+	gap: 0.5rem;
+	align-items: end;
+	flex-wrap: wrap;
+	margin: 0.75rem 0;
+}
+.preview {
+	border: 2px dashed #8aa;
+	border-radius: 0.5rem;
+	padding: 1rem;
+	margin: 1rem 0;
+}
+.format-help li {
+	margin: 0.25rem 0;
+}

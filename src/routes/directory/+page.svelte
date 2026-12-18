@@ -58,8 +58,11 @@
 						<h2>
 							<a href={resolve('/directory/[id]', { id: c.id })}>{c.firstName} {c.lastName}</a>
 						</h2>
+						<p class="meta classification">
+							{c.classificationName}
+						</p>
 						<p class="meta">
-							{c.classificationName}{c.joinedLabel ? ` · Member since ${c.joinedLabel}` : ''}
+							{c.joinedLabel ? `Member since ${c.joinedLabel}` : ''}
 						</p>
 						{#if c.email}<p>{c.email}</p>{/if}
 						{#if c.phone}<p>{c.phone}</p>{/if}

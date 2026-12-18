@@ -50,6 +50,11 @@
 	color: #56655d;
 	font-size: 0.92rem;
 }
+
+.classification {
+	font-weight: 700;
+}
+
 dl.facts {
 	display: grid;
 	grid-template-columns: auto 1fr;

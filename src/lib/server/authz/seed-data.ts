@@ -126,6 +126,11 @@ export const PERMISSIONS = [
 			'Edit or delete any race, add, edit and remove any member’s race entry, and remove any race photograph'
 	},
 	{
+		key: 'content.manage',
+		description:
+			'Create, edit, preview, publish, unpublish and delete News and Blog articles, and set their photographs'
+	},
+	{
 		key: 'sponsor.manage',
 		description: 'Add, edit, reorder, hide, show and delete sponsors, and set their logos'
 	},
@@ -186,7 +191,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly string[]> = {
 		...PERMISSIONS.filter((p) => p.key.startsWith('member.')).map((p) => p.key),
 		'notification.send'
 	],
-	content_editor: ['notification.send', 'quote.manage', 'document.manage', 'sponsor.manage'],
+	content_editor: [
+		'notification.send',
+		'quote.manage',
+		'document.manage',
+		'sponsor.manage',
+		'content.manage'
+	],
 	treasurer: ['financial.manage'],
 	board_secretary: ['minutes.manage'],
 	event_manager: [

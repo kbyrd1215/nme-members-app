@@ -99,7 +99,7 @@
 
 				{#if data.showForum}
 					<section class="card" aria-labelledby="h-forum">
-						<h2 id="h-forum" style="margin-top:0">Recent discussions</h2>
+						<h2 id="h-forum" style="margin-top:0">Latest forum discussions</h2>
 						{#if data.discussions.length === 0}
 							<p>No discussions yet.</p>
 						{:else}

@@ -457,6 +457,59 @@ describe('route guards', () => {
 		}
 	});
 
+	it('news pages: members need the News & Blog section, drafts never reach them, and nothing renders raw HTML (9b)', () => {
+		const member = walk(join(routes, 'news')).filter((f) => f.endsWith('+page.server.ts'));
+		expect(member.length).toBeGreaterThanOrEqual(3);
+		for (const f of member) {
+			const src = readFileSync(f, 'utf8');
+			expect(src, f).toMatch(/requireSection\(locals,\s*'news_blog'\)/);
+			expect(src, f).toMatch(/content\/visible\.js/);
+			expect(src, f).not.toMatch(/db\/identity-schema/);
+		}
+		const visible = readFileSync(join(process.cwd(), 'src/lib/server/content/visible.ts'), 'utf8');
+		expect(visible.match(/eq\(article\.state,\s*'published'\)/g)?.length).toBe(2);
+		const adminFiles = walk(join(routes, 'admin/content'));
+		for (const f of adminFiles.filter((x) => x.endsWith('+page.server.ts')))
+			expect(readFileSync(f, 'utf8'), f).toMatch(
+				/requirePermission\(locals,\s*'content\.manage'\)/
+			);
+		const ui = walk(join(process.cwd(), 'src/lib/ui')).filter((x) => /Article/.test(x));
+		expect(ui.length).toBeGreaterThanOrEqual(3);
+		for (const f of [
+			...walk(join(routes, 'news')),
+			...adminFiles,
+			...ui,
+			join(process.cwd(), 'src/lib/content/format.ts')
+		]) {
+			if (f.endsWith('.svelte') || f.endsWith('.ts'))
+				expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toContain('{@html');
+		}
+	});
+
+	it('only the content modules read the article tables, and every article change is audited with ids, kind and field names only (9b)', () => {
+		const lib = join(process.cwd(), 'src/lib/server');
+		const allowed = ['content/visible.ts', 'content/service.ts', 'db/identity-schema.ts'];
+		for (const f of walk(lib).filter((x) => x.endsWith('.ts') && !x.endsWith('.test.ts'))) {
+			const rel = f.replace(lib, '').replace(/\\/g, '/').replace(/^\//, '');
+			if (allowed.includes(rel)) continue;
+			expect(readFileSync(f, 'utf8'), rel).not.toMatch(
+				/\.(from|insert|update|delete)\(\s*article(Link)?\s*\)/
+			);
+		}
+		const svc = readFileSync(join(lib, 'content/service.ts'), 'utf8');
+		for (const a of [
+			'article_created',
+			'article_edited',
+			'article_published',
+			'article_unpublished',
+			'article_deleted'
+		])
+			expect(svc).toContain(`content.${a}`);
+		expect([...svc.matchAll(/detail: \{([^}]*)\}/g)].map((m) => m[1]).join(' ')).not.toMatch(
+			/title|body|excerpt|text|label|url/i
+		);
+	});
+
 	it('never reads a member id from the profile edit forms or URL (a member can only change their own profile)', () => {
 		const src = readFileSync(join(routes, 'profile/edit/+page.server.ts'), 'utf8');
 		expect(src).not.toMatch(/params\./);
