@@ -1,5 +1,6 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { getSession } from '#lib/server/auth/session.js';
+import { routingPath } from '#lib/server/authz/path.js';
 import { sectionForPath } from '#lib/server/authz/sections.js';
 import { getConfig } from '#lib/server/config.js';
 import { logError } from '#lib/server/errorlog.js';
@@ -56,7 +57,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.requestId = requestId;
 
 	const config = getConfig(); // fails fast if the configuration is invalid
-	const path = event.url.pathname;
+	// Match on what the router will see, not on the raw text of the address (Phase 10a).
+	const path = routingPath(event.url.pathname);
 	const auth = under(path, NO_SESSION_ROOTS) ? null : await getSession(event);
 	event.locals.auth = auth;
 
