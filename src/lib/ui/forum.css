@@ -42,6 +42,7 @@
 	margin: 0 0 0.35rem;
 }
 .post-removed {
+	opacity: 0.65;
 	background: #f3f3f3;
 	border-left: 6px solid #6b7785;
 	padding-left: 0.75rem;
