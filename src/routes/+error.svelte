@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+
+	// A refusal is not a fault: say what happened (Phase 10a). Anything unexpected keeps the general heading and its reference number.
+	const heading = $derived(page.status === 404 ? 'Page not found' : page.status === 403 ? 'You do not have access' : page.status === 401 ? 'Please sign in' : 'Something went wrong');
 </script>
 
 <svelte:head>
@@ -8,12 +10,12 @@
 </svelte:head>
 
 <main>
-	<h1>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</h1>
+	<h1>{heading}</h1>
 	<p>{page.error?.message}</p>
 	{#if page.error?.requestId}
 		<p>Reference: <code>{page.error.requestId}</code></p>
 	{/if}
-	<p><a href={resolve('/')}>Back to the start</a></p>
+	<p><a href="/">Back to the start</a></p>
 </main>
 
 <style>
