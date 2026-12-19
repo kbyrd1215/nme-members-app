@@ -210,7 +210,9 @@
 					{#if data.contact.social.length}
 						{#each data.contact.social as l, i (i)}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link, validated as https on save -->
-							<a href={l.url} target="_blank" rel="noopener noreferrer nofollow">{l.label}</a><br />
+							<a href={l.url} target="_blank" rel="noopener noreferrer nofollow">
+								{l.label}<span class="visually-hidden"> (opens in a new tab)</span>
+							</a><br />
 						{/each}
 					{:else}Not set{/if}
 				</dd>

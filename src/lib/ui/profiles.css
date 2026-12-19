@@ -24,7 +24,6 @@
 	display: flex;
 	gap: 0.85rem;
 	align-items: flex-start;
-	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .avatar {
 	flex: none;

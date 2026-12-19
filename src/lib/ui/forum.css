@@ -11,7 +11,6 @@
 	border: 1px solid #dde4df;
 	border-radius: 0.5rem;
 	background: #fff;
-	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .forum-list .name {
 	font-weight: 600;
@@ -43,8 +42,9 @@
 	margin: 0 0 0.35rem;
 }
 .post-removed {
-	opacity: 0.65;
 	background: #f3f3f3;
+	border-left: 6px solid #6b7785;
+	padding-left: 0.75rem;
 }
 .mod-bar {
 	display: flex;
@@ -59,8 +59,4 @@
 	align-items: end;
 	flex-wrap: wrap;
 	margin: 0.75rem 0;
-}
-/* my add */
-.hint {
-	font-weight: 600;
 }

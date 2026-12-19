@@ -306,11 +306,3 @@
 		</form>
 	</section>
 </main>
-
-<style>
-	/** my add */
-
-	.person {
-		box-shadow: none;
-	}
-</style>
