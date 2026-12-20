@@ -279,3 +279,60 @@ summary:focus-visible,
 		animation: none !important;
 	}
 }
+.notice:focus,
+.error:focus {
+	outline: 3px solid #0b3d91;
+	outline-offset: 2px;
+}
+/* Data tables become stacked cards on narrow screens, so nothing needs sideways scrolling (WCAG 1.4.10). Cells get data-label from the layout. */
+@media (max-width: 40rem) {
+	table.simple,
+	table.doc-versions,
+	table.race-table {
+		display: block;
+	}
+	table.simple thead,
+	table.doc-versions thead,
+	table.race-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+	table.simple tbody,
+	table.simple tr,
+	table.simple td,
+	table.simple th,
+	table.doc-versions tbody,
+	table.doc-versions tr,
+	table.doc-versions td,
+	table.doc-versions th,
+	table.race-table tbody,
+	table.race-table tr,
+	table.race-table td,
+	table.race-table th {
+		display: block;
+	}
+	table.simple tr,
+	table.doc-versions tr,
+	table.race-table tr {
+		border-bottom: 1px solid var(--line);
+		padding: 0.5rem 0;
+	}
+	table.simple td,
+	table.simple th,
+	table.doc-versions td,
+	table.doc-versions th,
+	table.race-table td,
+	table.race-table th {
+		border: 0;
+		padding: 0.15rem 0.6rem;
+		overflow-wrap: anywhere;
+	}
+	td[data-label]::before {
+		content: attr(data-label) ': ';
+		font-weight: 600;
+	}
+}

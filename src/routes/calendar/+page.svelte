@@ -15,13 +15,9 @@
 		[...byDay.entries()].filter(([d, list]) => d.slice(0, 7) === data.month.key && list.length > 0)
 	);
 	const dayNumber = (d: string) => Number(d.slice(8, 10));
-	const label = (e: {
-		title: string;
-		typeName: string;
-		startTime: string | null;
-		draft: boolean;
-	}) =>
-		`${e.title}, ${e.typeName}${e.startTime ? ', ' + formatTimeRange(e.startTime, null) : ', all day'}${e.draft ? ', draft' : ''}`;
+	// Spoken after the visible text of a chip, so the accessible name starts with what is shown (WCAG 2.5.3).
+	const when = (e: { startTime: string | null; draft: boolean }) =>
+		`${e.startTime ? formatTimeRange(e.startTime, null) : 'all day'}${e.draft ? ', draft' : ''}`;
 	const years = $derived(
 		Array.from({ length: 11 }, (_, i) => data.month.year - 5 + i).filter(
 			(y) => y >= 2000 && y <= 2100
@@ -125,10 +121,11 @@
 										class="cal-chip pill-{e.typeColor}"
 										class:draft={e.draft}
 										href={resolve('/calendar/[id]', { id: e.id })}
-										aria-label={label(e)}
 									>
 										<span class="cal-chip-label">{e.typeLabel}</span>
-										<span class="cal-chip-title">{e.title}</span>
+										<span class="cal-chip-title">{e.title}</span><span class="visually-hidden">
+											, {when(e)}
+										</span>
 									</a>
 								{/each}
 								{#if chips.more > 0}

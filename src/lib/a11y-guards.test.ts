@@ -281,3 +281,42 @@ describe('target size (WCAG 2.5.8)', () => {
 		expect(css).toMatch(/\.sitebar a,\s*\.linklike\s*\{[^}]*min-height:\s*1\.75rem/);
 	});
 });
+
+describe('label in name (WCAG 2.5.3), announcements and reflow (Phase 10b live findings)', () => {
+	const layout = read(join(routes, '+layout.svelte'));
+
+	it('names the notifications link from its visible text, not from a different aria-label', () => {
+		const link = /<a href=\{resolve\('\/notifications'\)\}[^>]*>/.exec(layout);
+		expect(link).not.toBeNull();
+		expect(link?.[0]).not.toContain('aria-label');
+	});
+
+	it('names calendar chips from their visible text', () => {
+		const calendar = read(join(routes, 'calendar/+page.svelte'));
+		const chips = [...calendar.matchAll(/<a\b[^>]*class="cal-chip[^>]*>/g)];
+		expect(chips.length).toBeGreaterThan(0);
+		for (const c of chips) expect(c[0]).not.toContain('aria-label');
+	});
+
+	it('moves focus to a saved, uploaded or removed message after the page changes', () => {
+		expect(layout).toContain('.notice[role="status"]');
+		expect(layout).toContain('.error[role="alert"]');
+		expect(layout).toContain('message.focus()');
+		expect(layout).toMatch(/\$effect\(/);
+	});
+
+	it('stacks data tables on narrow screens and labels each cell', () => {
+		const css = read(join(src, 'lib/ui/ui.css'));
+		expect(css).toMatch(/@media \(max-width: 40rem\)/);
+		expect(css).toContain('attr(data-label)');
+		expect(layout).toContain('dataset.label');
+		for (const cls of ['simple', 'doc-versions', 'race-table'])
+			expect(layout, cls).toContain(`table.${cls}`);
+	});
+
+	it('lets article cards shrink so long words wrap instead of scrolling sideways', () => {
+		expect(read(join(src, 'lib/ui/content.css'))).toMatch(
+			/\.article-card > div\s*\{[^}]*min-width:\s*0/
+		);
+	});
+});

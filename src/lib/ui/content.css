@@ -72,6 +72,10 @@
 	gap: 1rem;
 	align-items: flex-start;
 }
+.article-card > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
 .article-thumb {
 	flex: 0 0 auto;
 	width: 7rem;
