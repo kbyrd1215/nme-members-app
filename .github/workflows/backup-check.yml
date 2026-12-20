@@ -1,0 +1,54 @@
+name: Check that backups are fresh
+
+# GitHub can delay or skip scheduled runs without any failure to report. This check looks at the backup bucket itself
+# and fails (so GitHub emails the repository owner) when the newest database backup or file-copy marker is too old.
+
+on:
+  schedule:
+    - cron: '23 14 * * *' # 14:23 UTC, about 9:23 a.m. Central
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      AWS_PAGER: ''
+      BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      MAX_AGE_HOURS: '36'
+    steps:
+      - name: Newest database backup and file-copy marker are recent
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          fail=0
+
+          newest=$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix daily/ --endpoint-url "$ENDPOINT" \
+            --query 'sort_by(Contents, &LastModified)[-1].LastModified' --output text 2>/dev/null || echo None)
+          if [ "$newest" = "None" ] || [ -z "$newest" ]; then
+            echo "No database backup found under daily/."; fail=1
+          else
+            age=$(( (now - $(date -u -d "$newest" +%s)) / 3600 ))
+            echo "Newest database backup is ${age} hours old."
+            [ "$age" -le "$MAX_AGE_HOURS" ] || { echo "Too old (limit ${MAX_AGE_HOURS} hours)."; fail=1; }
+          fi
+
+          marker=$(aws s3api head-object --bucket "$BUCKET" --key status/files-last-run.txt --endpoint-url "$ENDPOINT" \
+            --query LastModified --output text 2>/dev/null || echo None)
+          if [ "$marker" = "None" ] || [ -z "$marker" ]; then
+            echo "No file-copy marker found (status/files-last-run.txt). Has the file backup workflow ever succeeded?"; fail=1
+          else
+            age=$(( (now - $(date -u -d "$marker" +%s)) / 3600 ))
+            echo "Last successful file copy is ${age} hours old."
+            [ "$age" -le "$MAX_AGE_HOURS" ] || { echo "Too old (limit ${MAX_AGE_HOURS} hours)."; fail=1; }
+          fi
+          exit "$fail"

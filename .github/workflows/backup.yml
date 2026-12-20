@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 7 * * *' # 07:17 UTC, about 1:17 a.m. Central
   workflow_dispatch:
+    inputs:
+      test_failure:
+        description: 'Fail on purpose, to prove the failure email arrives (checklist T400). Nothing is backed up in this run.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,6 +25,12 @@ jobs:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     steps:
+      - name: Fail on purpose (test of the alert, T400)
+        if: ${{ inputs.test_failure }}
+        run: |
+          echo "Failing on purpose. If you did not expect this, someone ran the workflow with test_failure ticked."
+          exit 1
+
       - name: Install pg_dump (matching the Neon major version) and age
         run: |
           sudo apt-get update
@@ -31,23 +42,41 @@ jobs:
         env:
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
           AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+          AGE_PUBLIC_KEY_2: ${{ secrets.AGE_PUBLIC_KEY_2 }} # optional: second key holder (docs/RUNBOOK.md)
+          AGE_PUBLIC_KEY_3: ${{ secrets.AGE_PUBLIC_KEY_3 }} # optional: third key holder
           BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
           ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           set -euo pipefail
-          case "$AGE_PUBLIC_KEY" in
-            age1pq1*) echo "AGE_PUBLIC_KEY is a post-quantum key, which this runner cannot use. Generate a standard key (see docs/RUNBOOK.md)."; exit 1 ;;
-            age1*) ;;
-            *) echo "AGE_PUBLIC_KEY must be a public key starting with age1 (not the private key)."; exit 1 ;;
-          esac
+          # Every backup is encrypted to every public key that is set, so any one holder's private key can open it.
+          recipients=()
+          count=0
+          for key in "${AGE_PUBLIC_KEY:-}" "${AGE_PUBLIC_KEY_2:-}" "${AGE_PUBLIC_KEY_3:-}"; do
+            key=$(printf '%s' "$key" | tr -d '[:space:]')
+            [ -z "$key" ] && continue
+            case "$key" in
+              age1pq1*) echo "A backup public key is a post-quantum key, which this runner cannot use. Generate a standard key (see docs/RUNBOOK.md)."; exit 1 ;;
+              age1*) ;;
+              *) echo "Each backup key secret must be a public key starting with age1 (not the private key)."; exit 1 ;;
+            esac
+            recipients+=(-r "$key")
+            count=$((count + 1))
+          done
+          test "$count" -ge 1 || { echo "AGE_PUBLIC_KEY is not set."; exit 1; }
+          echo "Encrypting for $count key holder(s)"
           stamp=$(date -u +%Y-%m-%d)
           file="nme-${stamp}.dump.age"
 
           "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" \
             --format=custom --no-owner --no-privileges \
             --file nme.dump "$DATABASE_URL_UNPOOLED"
-          age -r "$AGE_PUBLIC_KEY" -o "$file" nme.dump
+          # The dump must be readable and contain table data before it is worth keeping.
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_restore" --list nme.dump > nme.list
+          grep -q 'TABLE DATA' nme.list
+          rm nme.list
+          age "${recipients[@]}" -o "$file" nme.dump
           rm nme.dump
+          test "$(head -c 21 "$file")" = "age-encryption.org/v1"
 
           size=$(stat -c %s "$file")
           echo "Encrypted dump is $size bytes"

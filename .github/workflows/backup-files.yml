@@ -1,0 +1,50 @@
+name: Nightly file backup
+
+# Copies the private file bucket (documents, photographs, logos, article pictures) into files/ in the backup bucket.
+# It only ever adds: nothing is deleted from the backup, so a file removed by mistake from the live bucket is still here.
+# Two different keys are used on purpose: a read-only key for the live bucket and a write key for the backup bucket.
+
+on:
+  schedule:
+    - cron: '47 7 * * *' # 07:47 UTC, after the database backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      AWS_PAGER: ''
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - name: Download the live files (read-only key)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_FILES_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_FILES_READ_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ secrets.R2_FILES_BUCKET }}
+        run: |
+          set -euo pipefail
+          mkdir -p files
+          # pending/ holds unfinished uploads that are deleted after a day; they are not worth keeping.
+          aws s3 sync "s3://${BUCKET}" files --endpoint-url "$ENDPOINT" --exclude "pending/*" --only-show-errors
+          echo "LIVE_COUNT=$(find files -type f | wc -l)" >> "$GITHUB_ENV"
+
+      - name: Add them to the backup bucket (write key, never deletes)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ secrets.R2_BACKUP_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 sync files "s3://${BUCKET}/files" --endpoint-url "$ENDPOINT" --only-show-errors
+          backed=$( (aws s3 ls "s3://${BUCKET}/files/" --recursive --endpoint-url "$ENDPOINT" || true) | wc -l)
+          echo "Live files: ${LIVE_COUNT}. Files in the backup: ${backed}."
+          test "$backed" -ge "$LIVE_COUNT"
+          # A small marker the daily freshness check looks at.
+          date -u +%Y-%m-%dT%H:%M:%SZ | aws s3 cp - "s3://${BUCKET}/status/files-last-run.txt" --endpoint-url "$ENDPOINT"
