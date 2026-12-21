@@ -11,6 +11,7 @@
 	border: 1px solid #dde4df;
 	border-radius: 0.5rem;
 	background: #fff;
+	box-shadow: 0 0.75em 20px -10px rgb(0, 0, 0, 1); /*my add*/
 }
 .forum-list .name {
 	font-weight: 600;

@@ -98,6 +98,8 @@ You need: `age`, the AWS CLI, and `pg_restore` of the **same major version** as 
 3. Restore:
    ```
    pg_restore --no-owner --no-privileges --clean --if-exists --dbname "$env:SCRATCH_URL" nme.dump
+   (copy the db connection string directly in; env not working)
+
    ```
    Messages that an object "does not exist, skipping" are normal on an empty database.
 4. Run this query on both production and the scratch copy. The row counts must match (a few rows of difference in logs or sessions are normal if the backup is a day old; the member, event, article and document tables should match the backup date):
